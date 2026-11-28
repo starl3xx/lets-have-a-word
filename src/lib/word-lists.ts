@@ -12,7 +12,7 @@
  */
 
 import { randomInt } from 'crypto';
-import { WORDS } from '../data/guess_words_clean';
+import { WORDS, WORDS_THROUGH_ROUND_40, ROUND_41_ADDITIONS } from '../data/guess_words_clean';
 import { isValidGuess } from './word-validation';
 import type { WordLists } from '../types';
 
@@ -95,6 +95,26 @@ export function validateWordLists(): void {
     );
   }
 
+  // The round-41 expansion must be additive. A word that vanished from WORDS
+  // while still in round 40's list would un-play itself between rounds, and
+  // an addition round 40 already had would not be new at all.
+  const missing = WORDS_THROUGH_ROUND_40.filter(w => !wordsSet.has(w));
+  if (missing.length > 0) {
+    errors.push(
+      `${missing.length} word(s) in WORDS_THROUGH_ROUND_40 are absent from WORDS: ` +
+      missing.slice(0, 5).join(', ')
+    );
+  }
+
+  const round40Set = new Set(WORDS_THROUGH_ROUND_40);
+  const readded = ROUND_41_ADDITIONS.filter(w => round40Set.has(w));
+  if (readded.length > 0) {
+    errors.push(
+      `${readded.length} ROUND_41_ADDITIONS were already playable in round 40: ` +
+      readded.slice(0, 5).join(', ')
+    );
+  }
+
   // Throw if any errors found
   if (errors.length > 0) {
     throw new Error(
@@ -104,7 +124,9 @@ export function validateWordLists(): void {
 
   // Log success
   console.log('✅ Word list validation passed (Milestone 7.1):');
-  console.log(`   - WORDS: ${WORDS.length} words`);
+  console.log(`   - WORDS: ${WORDS.length} words (round 41+)`);
+  console.log(`   - WORDS_THROUGH_ROUND_40: ${WORDS_THROUGH_ROUND_40.length} words`);
+  console.log(`   - ROUND_41_ADDITIONS: ${ROUND_41_ADDITIONS.length} words`);
   console.log(`   - Single unified list for all game operations`);
   console.log(`   - No duplicates, all valid format`);
 }

@@ -140,7 +140,7 @@ src/
 │   ├── xp.ts              # XP event system
 │   └── appErrors.ts       # 40+ unified error codes
 ├── db/schema.ts           # Drizzle schema (all tables)
-├── data/guess_words_clean.ts  # 4,584 curated words
+├── data/guess_words_clean.ts  # 4,590 curated words
 └── services/              # Fairness monitor & simulation engine
 
 components/                # React UI components
@@ -211,6 +211,13 @@ NEXT_PUBLIC_PRELAUNCH_MODE=1      # Routes all traffic to /splash
 ---
 
 ## Changelog
+
+### 2026-11-28 (during Round 40)
+
+- **Six words join the list for round 41, and not one round earlier**: ICIER, LATKE, LUGES, SANTA, THAWS, and TORAH take the list from 4,584 to **4,590**. Round 40 is live, and its answer, bonus words, and burn words were committed onchain from the 4,584-word list, so none of the six can win it. Until round 41 starts, round 40’s guesses, wheel, and Superguess pricing use the list it started with (`WORDS_THROUGH_ROUND_40`), and a guess of one of the six is refused with no guess spent. The typing hint is not gated, so in round 40 the six show as valid while typed and are refused on submit.
+- **Past rounds verify as before**: A round’s commitment is `sha256(salt || answer)`, and the `/verify` page and the archive read no word list, so a bigger list cannot change whether an earlier round verifies. New tests pin the commit hash formula and check that an answer no longer in the list (PYGMY, removed on 2026-04-02) still verifies.
+- **Every stated count now says 4,590**: the in-app FAQ, `FAQ.md`, `CLAUDE.md`, `docs/GITBOOK.md`, and `docs/GAME_DOCUMENTATION.md`. `docs/GAME_DOCUMENTATION.md` also said 14 banned words; there are 16.
+- **The round-40 gate has an expiry**: Once round 41 is underway, delete `WORDS_THROUGH_ROUND_40`, `WORD_LIST_EXPANSION_ROUND`, and their call sites, as #331 did for the round-36 gate.
 
 ### 2026-11-25 (during Round 40)
 
@@ -1884,9 +1891,9 @@ Real-time ETH to USD conversion for the jackpot display using CoinGecko's free A
 Finalized integration of canonical word lists (later unified in Milestone 7.1):
 
 - **Unified Word List** (updated in 7.1)
-  - **WORDS**: 4,584 curated words (single list for guessing and answers)
+  - **WORDS**: 4,590 curated words (single list for guessing and answers)
   - Located in `src/data/guess_words_clean.ts`
-  - Categories: CORE_COMMON, BIG_PLACES, COMMON_NAMES, MORPHOLOGICAL, SLANG_ALLOWLIST, ROUND_36_ADDITIONS
+  - Categories: CORE_COMMON, BIG_PLACES, COMMON_NAMES, MORPHOLOGICAL, SLANG_ALLOWLIST, ROUND_36_ADDITIONS, ROUND_41_ADDITIONS
   - BANNED_GUESSES excluded automatically
   - All words in UPPERCASE for consistency
 

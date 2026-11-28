@@ -63,8 +63,9 @@ npm run oracle:cron            # Update $WORD market cap oracle
 Core tables: `users`, `rounds`, `guesses`, `daily_guess_state`, `round_payouts`, `pack_purchases`, `user_badges`, `game_rules`
 
 ### Word List (`/src/data/guess_words_clean.ts`)
-- **4,584 curated words** - unified list for guessing and answers. Rounds 1-35 played with 4,438; the 146 `ROUND_36_ADDITIONS` count from round 36.
-- Categories: CORE_COMMON (3,847), BIG_PLACES (19), COMMON_NAMES (32), MORPHOLOGICAL (505), SLANG_ALLOWLIST (38), ROUND_36_ADDITIONS (146)
+- **4,590 curated words** - unified list for guessing and answers. Rounds 1-35 played with 4,438; the 146 `ROUND_36_ADDITIONS` count from round 36. Rounds 36-40 play with 4,584; the 6 `ROUND_41_ADDITIONS` count from round 41.
+- **Round 40 is gated** (temporary): guesses, the wheel and Superguess pricing go through `isValidGuessForRound` / `getWordsForRound` in `src/lib/word-validation.ts`, which serve round 40 `WORDS_THROUGH_ROUND_40`. Delete the gate once round 41 is underway.
+- Categories: CORE_COMMON (3,847), BIG_PLACES (19), COMMON_NAMES (32), MORPHOLOGICAL (505), SLANG_ALLOWLIST (38), ROUND_36_ADDITIONS (146), ROUND_41_ADDITIONS (6)
 - BANNED_GUESSES (16 words) filtered out automatically
 - Uses `Set` for O(1) lookup performance
 

@@ -1065,6 +1065,11 @@ function GameContent() {
 
   const currentInputState: InputState = useMemo(() => getInputState({
     letters,
+    // Deliberately NOT round-gated, unlike the server check. `currentRoundId`
+    // in this component is the ARCHIVE MODAL's round, not the live one, and
+    // the header calls this check "UX only": /api/guess re-validates every
+    // submission. During round 40, one of the six round-41 words types as
+    // valid and is refused on submit, with no guess consumed.
     isInGuessList: currentWord.length === 5 ? isValidGuess(currentWord) : true,
     isAlreadyGuessed: isWordAlreadyGuessed,
     isSubmitting: isLoading,

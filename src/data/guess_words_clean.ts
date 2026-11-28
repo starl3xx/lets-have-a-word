@@ -14,10 +14,11 @@
  * - MORPHOLOGICAL: Words with inflectional suffixes (-ED, -ER, -EST, etc.)
  * - SLANG_ALLOWLIST: Acceptable slang/informal words
  * - ROUND_36_ADDITIONS: Ordinary vocabulary added from round 36
+ * - ROUND_41_ADDITIONS: Six words added from round 41
  * - BANNED_GUESSES: Words that should never be valid (blacklist)
- * 
+ *
  * Secret word selection: Uses WORDS only
- * Guess validation: Uses WORDS only
+ * Guess validation: Uses WORDS, except in round 40 (WORDS_THROUGH_ROUND_40)
  * 
  * @version 7.1.0
  */
@@ -4686,17 +4687,62 @@ export const ROUND_36_ADDITIONS: string[] = [
 ];
 
 /**
- * MASTER WORD LIST
+ * Words added for round 41 and onward.
+ *
+ * Kept as its own array, like ROUND_36_ADDITIONS, so that what was added,
+ * and from which round it counts, stays readable.
+ *
+ * Total: 6 words
+ */
+export const ROUND_41_ADDITIONS: string[] = [
+  "ICIER",
+  "LATKE",
+  "LUGES",
+  "SANTA",
+  "THAWS",
+  "TORAH",
+];
+
+/**
+ * The list round 40 plays with: WORDS as it stood before ROUND_41_ADDITIONS.
+ *
+ * TEMPORARY, AND BORN WITH AN EXPIRY. Round 40 was live when the six
+ * additions landed, and its answer, bonus words and burn words were all
+ * committed onchain from this list. Letting the new words into that round
+ * would put words on its wheel that cannot be the answer, and let a player
+ * spend a paid guess on one. Nothing needs this list once round 41 is
+ * underway: delete it, delete WORD_LIST_EXPANSION_ROUND in word-validation.ts
+ * and the call sites that read them, and let WORDS be the only list again.
+ *
+ * Built exactly as WORDS was before round 41, so its contents cannot drift.
+ * Total: 4584 words
+ */
+export const WORDS_THROUGH_ROUND_40: string[] = [
+  ...CORE_COMMON,
+  ...BIG_PLACES,
+  ...COMMON_NAMES,
+  ...MORPHOLOGICAL,
+  ...SLANG_ALLOWLIST,
+  ...ROUND_36_ADDITIONS,
+].filter(w => !BANNED_GUESSES.includes(w)).sort();
+
+/**
+ * MASTER WORD LIST (round 41 onward)
  *
  * This is the SINGLE source of truth for the game.
  * - Secret words are selected from this list
- * - Guesses are validated against this list
- * - No other word list is used at runtime
+ * - Guesses are validated against this list, except in round 40
+ * - The only other list used at runtime is WORDS_THROUGH_ROUND_40, and only
+ *   while round 40 is live
  *
  * Rounds 1-35 played without ROUND_36_ADDITIONS (4438 words).
+ * Rounds 1-40 played without ROUND_41_ADDITIONS (4584 words).
+ *
+ * Round selection needs no era check: createRound refuses to run while a
+ * round is active, so every round created after round 40 is 41 or later.
  *
  * Derived from category arrays, filtered by BANNED_GUESSES.
- * Total: 4584 words
+ * Total: 4590 words
  */
 export const WORDS: string[] = [
   ...CORE_COMMON,
@@ -4705,4 +4751,5 @@ export const WORDS: string[] = [
   ...MORPHOLOGICAL,
   ...SLANG_ALLOWLIST,
   ...ROUND_36_ADDITIONS,
+  ...ROUND_41_ADDITIONS,
 ].filter(w => !BANNED_GUESSES.includes(w)).sort();
