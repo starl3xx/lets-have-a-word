@@ -140,7 +140,7 @@ src/
 │   ├── xp.ts              # XP event system
 │   └── appErrors.ts       # 40+ unified error codes
 ├── db/schema.ts           # Drizzle schema (all tables)
-├── data/guess_words_clean.ts  # 4,584 curated words
+├── data/guess_words_clean.ts  # 4,379 curated words
 └── services/              # Fairness monitor & simulation engine
 
 components/                # React UI components
@@ -211,6 +211,15 @@ NEXT_PUBLIC_PRELAUNCH_MODE=1      # Routes all traffic to /splash
 ---
 
 ## Changelog
+
+### 2026-11-28 (during Round 40)
+
+- **The word list is cleaned up for round 41, and not one round earlier**: 509 words leave and 304 join, taking the list from 4,584 to **4,379**. 66 of the 509 are crude, offensive, or sensitive terms, and move to `BANNED_GUESSES` (16 → 82). They are deleted from the category arrays too, so the ban is not all that keeps them out. The other 443 are fragments, foreign words, names, brands, or obscure terms, and are only deleted. The 304 new words are the 293 `ROUND_41_ADDITIONS` and 11 slang words added to `SLANG_ALLOWLIST` (ANONS, LAMBO, STONK, WOJAK, and 7 more). The PR lists every word.
+- **Round 40 keeps the list it started with**: its answer, bonus words, and burn words were committed onchain from the 4,584-word list. So until round 41 starts, round 40’s guesses, typing hint, wheel, Superguess pricing, and guess percentages use that list (`src/data/words_through_round_40.ts`). In round 40 a removed word is still a valid guess, and an added word is refused with no guess spent. The file builds round 40’s list as the new list minus the additions plus the removals, and a test pins it to the exact 4,584 words `main` held. The server’s cheap dictionary check, which runs before the round is known, now accepts a word from either list, and the round’s own list decides.
+- **The typing hint knows the live round**: it reads the round id from `/api/wheel`, never the archive modal’s `currentRoundId`, and it fails open. Until a round 41 or later is known, a word from either list types as valid, and the server refuses what the round does not accept.
+- **Past rounds verify as before**: a round’s commitment is `sha256(salt || answer)`, and the `/verify` page and the archive read no word list. New tests pin the commit hash formula and verify all 509 removed words, and PYGMY (removed on 2026-04-02), as answers and as bonus words.
+- **Every stated count now says 4,379**: the in-app FAQ, `FAQ.md`, `CLAUDE.md`, `docs/GITBOOK.md`, and `docs/GAME_DOCUMENTATION.md`, with the category and banned counts. Dev mode’s test word lists lose the three removed words they held.
+- **The round-40 gate has an expiry**: once round 41 is underway, delete `src/data/words_through_round_40.ts`, `WORD_LIST_CHANGE_ROUND`, and their call sites, as #331 did for the round-36 gate.
 
 ### 2026-11-25 (during Round 40)
 
@@ -1884,9 +1893,9 @@ Real-time ETH to USD conversion for the jackpot display using CoinGecko's free A
 Finalized integration of canonical word lists (later unified in Milestone 7.1):
 
 - **Unified Word List** (updated in 7.1)
-  - **WORDS**: 4,584 curated words (single list for guessing and answers)
+  - **WORDS**: 4,379 curated words (single list for guessing and answers)
   - Located in `src/data/guess_words_clean.ts`
-  - Categories: CORE_COMMON, BIG_PLACES, COMMON_NAMES, MORPHOLOGICAL, SLANG_ALLOWLIST, ROUND_36_ADDITIONS
+  - Categories: CORE_COMMON, BIG_PLACES, COMMON_NAMES, MORPHOLOGICAL, SLANG_ALLOWLIST, ROUND_36_ADDITIONS, ROUND_41_ADDITIONS
   - BANNED_GUESSES excluded automatically
   - All words in UPPERCASE for consistency
 

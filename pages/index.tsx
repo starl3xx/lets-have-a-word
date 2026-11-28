@@ -105,7 +105,7 @@ import { triggerHaptic, haptics } from '../src/lib/haptics';
 // word-validation, NOT word-lists: word-lists imports 'crypto' for answer
 // selection, and importing it from client code inlines Next's ~100 KB gz
 // crypto polyfill into the route bundle.
-import { isValidGuess } from '../src/lib/word-validation';
+import { isValidGuessForTyping } from '../src/lib/word-validation';
 // The full public word list, already in this bundle via word-validation.
 // Used to paint the wheel instantly instead of waiting a round trip for
 // /api/wheel to send back the same words.
@@ -364,6 +364,11 @@ function GameContent() {
     WORDS.map((word) => ({ word, status: 'unguessed' as const }))
   );
   const [wheelStartIndex, setWheelStartIndex] = useState<number | null>(null);
+  // The live round's id, from /api/wheel. Only the typing hint reads it (see
+  // isValidGuessForTyping). Not `currentRoundId` below, which is the archive
+  // modal's round. /api/wheel sends 0 between rounds and in dev mode, which
+  // is not stored: the hint treats "unknown" as "either list counts".
+  const [liveRoundId, setLiveRoundId] = useState<number | null>(null);
 
   // Milestone 6.7.1: Track wrong guess count to skip unnecessary updates
   const lastWrongGuessCountRef = useRef<number>(0);
@@ -835,6 +840,7 @@ function GameContent() {
         const response = await fetch('/api/wheel');
         if (response.ok) {
           const data: WheelResponse = await response.json();
+          if (data.roundId > 0) setLiveRoundId(data.roundId);
           if (data.words && data.words.length > 0) {
             // MERGE, never blind-replace: the wheel is playable while this
             // response is in flight, so a guess (local status update or the
@@ -1065,12 +1071,16 @@ function GameContent() {
 
   const currentInputState: InputState = useMemo(() => getInputState({
     letters,
-    isInGuessList: currentWord.length === 5 ? isValidGuess(currentWord) : true,
+    // Round-aware but fail-open: in round 40, or before the live round is
+    // known, a word from either list types as valid, and /api/guess refuses
+    // what the live round does not accept, with no guess consumed. Never
+    // feed this `currentRoundId`: that is the archive modal's round.
+    isInGuessList: currentWord.length === 5 ? isValidGuessForTyping(currentWord, liveRoundId) : true,
     isAlreadyGuessed: isWordAlreadyGuessed,
     isSubmitting: isLoading,
     hasGuessesLeft,
     resultState: boxResultState,
-  }), [letters, currentWord, isWordAlreadyGuessed, isLoading, hasGuessesLeft, boxResultState]);
+  }), [letters, currentWord, liveRoundId, isWordAlreadyGuessed, isLoading, hasGuessesLeft, boxResultState]);
 
   // Centralized input handling for consistent tap/input behavior
   const guessInputControl = useGuessInput({
@@ -1669,6 +1679,7 @@ function GameContent() {
           const wheelResponse = await fetch('/api/wheel');
           if (wheelResponse.ok) {
             const wheelData: WheelResponse = await wheelResponse.json();
+            if (wheelData.roundId > 0) setLiveRoundId(wheelData.roundId);
             if (wheelData.words && wheelData.words.length > 0) {
               setWheelWords(wheelData.words);
             } else {

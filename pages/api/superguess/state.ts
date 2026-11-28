@@ -21,7 +21,7 @@ import {
 } from '../../../src/lib/superguess';
 import { getActiveRound } from '../../../src/lib/rounds';
 import { getTotalGuessCountInRound } from '../../../src/lib/guesses';
-import { getGuessWords } from '../../../src/lib/word-lists';
+import { getWordCountForRound } from '../../../src/lib/word-validation';
 import { cacheAside, CacheKeys, CacheTTL } from '../../../src/lib/redis';
 import { isDevModeEnabled } from '../../../src/lib/devGameState';
 import { SUPERGUESS_MIN_GUESS_COUNT } from '../../../src/lib/superguess';
@@ -52,7 +52,10 @@ export default async function handler(
       roundId = activeRound.id;
     }
 
-    const totalDictionaryWords = getGuessWords().length;
+    // Round-aware, on the same basis as status.ts and purchase.ts: the
+    // legacy ladder buckets on (dictionary - guesses), so round 40 counts
+    // the 4,584 words it plays with, not the current list.
+    const totalDictionaryWords = getWordCountForRound(roundId);
 
     // Use cache-aside with 2s TTL (invalidated on each Superguess guess)
     const state = await cacheAside(

@@ -12,7 +12,13 @@
  */
 
 import { randomInt } from 'crypto';
-import { WORDS } from '../data/guess_words_clean';
+import { WORDS, BANNED_GUESSES, ROUND_41_ADDITIONS } from '../data/guess_words_clean';
+import {
+  WORDS_THROUGH_ROUND_40,
+  ROUND_41_SLANG_ADDITIONS,
+  ROUND_41_BANNED,
+  ROUND_41_REMOVED,
+} from '../data/words_through_round_40';
 import { isValidGuess } from './word-validation';
 import type { WordLists } from '../types';
 
@@ -95,6 +101,33 @@ export function validateWordLists(): void {
     );
   }
 
+  // The round-41 cleanup. Removed words must be gone from WORDS, the 66
+  // banned ones must be in BANNED_GUESSES, and no addition may already have
+  // been in round 40's list. A slip in any of the four lists would otherwise
+  // change round 40's list or the new one without a word of warning.
+  const removedStill = [...ROUND_41_BANNED, ...ROUND_41_REMOVED].filter(w => wordsSet.has(w));
+  if (removedStill.length > 0) {
+    errors.push(
+      `${removedStill.length} word(s) removed in the round-41 cleanup are still in WORDS: ` +
+      removedStill.slice(0, 5).join(', ')
+    );
+  }
+
+  const unbanned = ROUND_41_BANNED.filter(w => !BANNED_GUESSES.includes(w));
+  if (unbanned.length > 0) {
+    errors.push(`${unbanned.length} ROUND_41_BANNED word(s) are not in BANNED_GUESSES: ${unbanned.slice(0, 5).join(', ')}`);
+  }
+
+  const round40Set = new Set(WORDS_THROUGH_ROUND_40);
+  const added = [...ROUND_41_ADDITIONS, ...ROUND_41_SLANG_ADDITIONS];
+  const notNew = added.filter(w => !wordsSet.has(w) || round40Set.has(w));
+  if (notNew.length > 0) {
+    errors.push(
+      `${notNew.length} round-41 addition(s) are missing from WORDS or were already in round 40's list: ` +
+      notNew.slice(0, 5).join(', ')
+    );
+  }
+
   // Throw if any errors found
   if (errors.length > 0) {
     throw new Error(
@@ -104,7 +137,9 @@ export function validateWordLists(): void {
 
   // Log success
   console.log('✅ Word list validation passed (Milestone 7.1):');
-  console.log(`   - WORDS: ${WORDS.length} words`);
+  console.log(`   - WORDS: ${WORDS.length} words (round 41+)`);
+  console.log(`   - WORDS_THROUGH_ROUND_40: ${WORDS_THROUGH_ROUND_40.length} words`);
+  console.log(`   - Round-41 cleanup: ${ROUND_41_BANNED.length + ROUND_41_REMOVED.length} removed, ${added.length} added`);
   console.log(`   - Single unified list for all game operations`);
   console.log(`   - No duplicates, all valid format`);
 }

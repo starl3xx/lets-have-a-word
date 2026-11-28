@@ -63,9 +63,11 @@ npm run oracle:cron            # Update $WORD market cap oracle
 Core tables: `users`, `rounds`, `guesses`, `daily_guess_state`, `round_payouts`, `pack_purchases`, `user_badges`, `game_rules`
 
 ### Word List (`/src/data/guess_words_clean.ts`)
-- **4,584 curated words** - unified list for guessing and answers. Rounds 1-35 played with 4,438; the 146 `ROUND_36_ADDITIONS` count from round 36.
-- Categories: CORE_COMMON (3,847), BIG_PLACES (19), COMMON_NAMES (32), MORPHOLOGICAL (505), SLANG_ALLOWLIST (38), ROUND_36_ADDITIONS (146)
-- BANNED_GUESSES (16 words) filtered out automatically
+- **4,379 curated words** - unified list for guessing and answers. Rounds 1-35 played with 4,438; the 146 `ROUND_36_ADDITIONS` count from round 36. Rounds 36-40 play with 4,584. The round-41 cleanup removes 509 words (66 of them moved to `BANNED_GUESSES`, and deleted from the category arrays too) and adds 304 (`ROUND_41_ADDITIONS`, plus 11 in `SLANG_ALLOWLIST`).
+- **Round 40 is gated** (temporary): guesses, the typing hint, the wheel, Superguess pricing and the guess percentages go through `src/lib/word-validation.ts` (`isValidGuessForRound`, `getWordsForRound`, `getWordCountForRound`, `isValidGuessForTyping`), which serve round 40 `WORDS_THROUGH_ROUND_40` from `src/data/words_through_round_40.ts`. Delete that file and the gate once round 41 is underway.
+- **Lexigotchi vendors `guess_words_clean.ts`** byte for byte, which is why round 40's list lives in its own file.
+- Categories: CORE_COMMON (3,455), BIG_PLACES (19), COMMON_NAMES (31), MORPHOLOGICAL (391), SLANG_ALLOWLIST (47), ROUND_36_ADDITIONS (146), ROUND_41_ADDITIONS (293)
+- BANNED_GUESSES (82 words) filtered out automatically
 - Uses `Set` for O(1) lookup performance
 
 ## Key Patterns
