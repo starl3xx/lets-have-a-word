@@ -4,7 +4,11 @@ import {
   computeCommitHash,
   verifyCommit,
   createCommitment,
+  createBonusWordsCommitment,
+  verifyBonusWordsCommitment,
 } from '../lib/commit-reveal';
+import { WORDS } from '../data/guess_words_clean';
+import { ROUND_41_BANNED, ROUND_41_REMOVED } from '../data/words_through_round_40';
 
 describe('Commit-Reveal', () => {
   it('should generate random salts', () => {
@@ -66,5 +70,45 @@ describe('Commit-Reveal', () => {
     // Both valid
     expect(verifyCommit(commitment1.salt, answer, commitment1.commitHash)).toBe(true);
     expect(verifyCommit(commitment2.salt, answer, commitment2.commitHash)).toBe(true);
+  });
+});
+
+/**
+ * Past-round verification reads no word list.
+ *
+ * A round's commitment is sha256(salt || answer), checked from the two stored
+ * values alone, and the /verify page and archive import no word list. So
+ * the round-41 cleanup, which removes 509 words, cannot change whether round
+ * 40, or any earlier round, verifies. These tests pin that.
+ */
+describe('past-round verification does not depend on the current word list', () => {
+  it('keeps the commit hash formula fixed, so stored onchain commitments still verify', () => {
+    const salt = '000000000000000000000000000000000000000000000000000000000000002a';
+    const pinned = '66554cd31a77ea683f2a5927bb29e881840e9d5c0a336d542c565b832d0eea76';
+    expect(computeCommitHash(salt, 'BRAIN')).toBe(pinned);
+    expect(verifyCommit(salt, 'BRAIN', pinned)).toBe(true);
+  });
+
+  it('verifies an answer that is no longer in WORDS', () => {
+    // PYGMY left the list on 2026-04-02. A round that had it as its answer
+    // must still verify against today's code.
+    expect(WORDS).not.toContain('PYGMY');
+    const { salt, commitHash } = createCommitment('PYGMY');
+    expect(verifyCommit(salt, 'PYGMY', commitHash)).toBe(true);
+  });
+
+  it('verifies bonus words that are no longer in WORDS', () => {
+    const bonusWords = ['PYGMY', ...ROUND_41_REMOVED.slice(0, 9)];
+    expect(bonusWords.filter(w => WORDS.includes(w))).toEqual([]);
+    const { masterSalt, individualSalts, commitHash } = createBonusWordsCommitment(bonusWords);
+    expect(verifyBonusWordsCommitment(masterSalt, bonusWords, individualSalts, commitHash)).toBe(true);
+  });
+
+  it('verifies every word the round-41 cleanup removed, banned ones included', () => {
+    for (const word of [...ROUND_41_BANNED, ...ROUND_41_REMOVED]) {
+      expect(WORDS, word).not.toContain(word);
+      const { salt, commitHash } = createCommitment(word);
+      expect(verifyCommit(salt, word, commitHash), word).toBe(true);
+    }
   });
 });
