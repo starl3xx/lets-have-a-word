@@ -373,6 +373,17 @@ function GameContent() {
   // /api/wheel response applies, and when the wrong-guess poll rebuilds the
   // wheel for a round it does not show yet. Null: the instant paint above.
   const wheelRoundIdRef = useRef<number | null>(null);
+  // Round ids only go up, so both of these move forward only. A response
+  // for an OLDER round than the wheel shows (a CDN-cached poll, or a slow
+  // /api/wheel that lands after a newer one) is stale and must not roll the
+  // wheel, or the typing hint's round, back.
+  const isOlderThanWheelRound = (roundId: number) =>
+    roundId > 0 && wheelRoundIdRef.current !== null && roundId < wheelRoundIdRef.current;
+  const noteLiveRound = (roundId: number) => {
+    if (roundId <= 0) return;
+    if (wheelRoundIdRef.current === null || roundId > wheelRoundIdRef.current) wheelRoundIdRef.current = roundId;
+    setLiveRoundId((prev) => (prev === null || roundId > prev ? roundId : prev));
+  };
 
   // Milestone 6.7.1: Track wrong guess count to skip unnecessary updates
   const lastWrongGuessCountRef = useRef<number>(0);
@@ -844,9 +855,9 @@ function GameContent() {
         const response = await fetch('/api/wheel');
         if (response.ok) {
           const data: WheelResponse = await response.json();
-          if (data.roundId > 0) setLiveRoundId(data.roundId);
+          if (isOlderThanWheelRound(data.roundId)) return;
           if (data.words && data.words.length > 0) {
-            if (data.roundId > 0) wheelRoundIdRef.current = data.roundId;
+            noteLiveRound(data.roundId);
             // MERGE, never blind-replace: the wheel is playable while this
             // response is in flight, so a guess (local status update or the
             // post-guess refetch) can land first — and a pre-guess snapshot
@@ -904,11 +915,13 @@ function GameContent() {
         // still the current list rather than the live round's (round 40 plays
         // with its own list: see src/data/words_through_round_40.ts). Rebuild
         // from that round's list and mark its wrong guesses. 0 means no active
-        // round (or dev mode), which changes nothing.
+        // round (or dev mode), which changes nothing. An OLDER round is a stale
+        // response and is ignored outright: its wrong guesses are not this
+        // round's.
+        if (isOlderThanWheelRound(roundId)) return;
         if (roundId > 0 && roundId !== wheelRoundIdRef.current) {
-          wheelRoundIdRef.current = roundId;
+          noteLiveRound(roundId);
           lastWrongGuessCountRef.current = data.count;
-          setLiveRoundId(roundId);
           const wrong = new Set<string>(data.wrongGuesses);
           setWheelWords(getWordsForRound(roundId).map((word) => ({
             word,
@@ -1703,11 +1716,10 @@ function GameContent() {
           const wheelResponse = await fetch('/api/wheel');
           if (wheelResponse.ok) {
             const wheelData: WheelResponse = await wheelResponse.json();
-            if (wheelData.roundId > 0) setLiveRoundId(wheelData.roundId);
-            if (wheelData.words && wheelData.words.length > 0) {
-              if (wheelData.roundId > 0) wheelRoundIdRef.current = wheelData.roundId;
+            if (!isOlderThanWheelRound(wheelData.roundId) && wheelData.words && wheelData.words.length > 0) {
+              noteLiveRound(wheelData.roundId);
               setWheelWords(wheelData.words);
-            } else {
+            } else if (!isOlderThanWheelRound(wheelData.roundId)) {
               console.warn('Wheel refetch returned empty words array');
             }
           }
