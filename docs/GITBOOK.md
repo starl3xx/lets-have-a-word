@@ -299,6 +299,8 @@ XP is tracked for every player. Currently, XP has no gameplay effect, but future
 
 Let's Have A Word uses a custom list of **4,379 five-letter words**. This list is curated by the game's creator and is intentionally designed to keep gameplay fair, challenging, and fun.
 
+The same list is the Dictionary in [Lexigotchi](https://lexigotchi.fun), starl3xx’s other word game, so every word you can guess here is a word there too.
+
 ### What happens to my unused guesses?
 
 - **Free guesses** reset daily at 11:00 UTC (use them or lose them)

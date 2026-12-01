@@ -44,6 +44,7 @@ One secret word. One winner. Provably fair.
 - **$WORD tokenomics** — hold tokens for bonus guesses, find hidden bonus/burn words each round, stake for yield
 - **XP tiers** — earn XP from gameplay, unlock staking multipliers (1.0x → 1.6x)
 - **Farcaster-native** — mini app with Quick Auth, push notifications, and social sharing
+- **One Dictionary with Lexigotchi**: the 4,379 words are also the Dictionary in [Lexigotchi](https://lexigotchi.fun), starl3xx’s other word game
 - **Open admin** — full analytics dashboard, fairness monitoring, adversarial simulations, kill switch
 
 ---
@@ -140,7 +141,7 @@ src/
 │   ├── xp.ts              # XP event system
 │   └── appErrors.ts       # 40+ unified error codes
 ├── db/schema.ts           # Drizzle schema (all tables)
-├── data/guess_words_clean.ts  # 4,379 curated words
+├── data/guess_words_clean.ts  # 4,379 curated words (also Lexigotchi’s Dictionary)
 └── services/              # Fairness monitor & simulation engine
 
 components/                # React UI components
@@ -211,6 +212,14 @@ NEXT_PUBLIC_PRELAUNCH_MODE=1      # Routes all traffic to /splash
 ---
 
 ## Changelog
+
+### 2026-12-01 (after Round 40)
+
+- **The round-40 word gate is gone, and `WORDS` is the only word list again**: round 40 has resolved, and round 41 draws its words from the 4,379-word list, so the gate has no more work to do. It lands between rounds, when no guess can be made and the ticker shows no round. This change deletes `src/data/words_through_round_40.ts`, `WORD_LIST_CHANGE_ROUND`, `isValidGuessForRound`, `isValidGuessInAnyList`, `isValidGuessForTyping`, `getWordsForRound`, and `getWordCountForRound`, and the round-41 checks in `validateWordLists()`. Guesses (one dictionary check again), the typing hint, the wheel, Superguess pricing, and both guess percentages read the one list again. The seven files that only the gate touched return to their text from before #338.
+- **The wheel still follows the live round**: #338 also fixed an older bug. An open app kept the old round’s wheel after a new round started, until the player guessed or reloaded. That fix stays: the 60-second wrong-guess poll rebuilds the wheel from the list when it names a new round, and a cached or late response for an older round is ignored. Only the typing hint’s copy of the round id is gone.
+- **`guess_words_clean.ts` changes in two comments only**: they no longer name round 40’s list. Not one word changes. Lexigotchi’s copy of the file now differs from this one in those two comments.
+- **Every count says 4,379, and the docs say Lexigotchi shares the list**: the in-app FAQ, `FAQ.md`, `docs/GITBOOK.md`, `docs/GAME_DOCUMENTATION.md`, this README, and `CLAUDE.md` now say the same list is the Dictionary in Lexigotchi, starl3xx’s other word game. Code comments that said about 4,600 words now say about 4,400.
+- **Tests**: the round-40 tests go. The kept tests pin `WORDS` at 4,379 and `BANNED_GUESSES` at 82, check that every addition is a valid guess and answer, and check a sample of removed words. The past-round verification tests keep a sample of removed words in place of the deleted lists. Two test fixtures that stood in for the dictionary size move from 4,584 to 4,379; both Superguess ladder cases keep their tier.
 
 ### 2026-11-28 (during Round 40)
 

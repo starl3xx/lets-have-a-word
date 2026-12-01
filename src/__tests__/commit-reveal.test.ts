@@ -8,7 +8,6 @@ import {
   verifyBonusWordsCommitment,
 } from '../lib/commit-reveal';
 import { WORDS } from '../data/guess_words_clean';
-import { ROUND_41_BANNED, ROUND_41_REMOVED } from '../data/words_through_round_40';
 
 describe('Commit-Reveal', () => {
   it('should generate random salts', () => {
@@ -73,12 +72,19 @@ describe('Commit-Reveal', () => {
   });
 });
 
+// Words the round-41 cleanup removed: the first four banned, the rest dropped.
+const ROUND_41_REMOVED_SAMPLE = [
+  'GROPE', 'GULAG', 'LEPER', 'WENCH',
+  'AIRES', 'ALGAL', 'ALTHO', 'ALWAY', 'AMIGA', 'AMINE', 'ANJOU', 'ANOVA', 'ANSAR',
+  'DROIT', 'IVIED', 'REALY', 'ZYNGA',
+];
+
 /**
  * Past-round verification reads no word list.
  *
  * A round's commitment is sha256(salt || answer), checked from the two stored
  * values alone, and the /verify page and archive import no word list. So
- * the round-41 cleanup, which removes 509 words, cannot change whether round
+ * the round-41 cleanup, which removed 509 words, cannot change whether round
  * 40, or any earlier round, verifies. These tests pin that.
  */
 describe('past-round verification does not depend on the current word list', () => {
@@ -98,14 +104,14 @@ describe('past-round verification does not depend on the current word list', () 
   });
 
   it('verifies bonus words that are no longer in WORDS', () => {
-    const bonusWords = ['PYGMY', ...ROUND_41_REMOVED.slice(0, 9)];
+    const bonusWords = ['PYGMY', ...ROUND_41_REMOVED_SAMPLE.slice(4, 13)];
     expect(bonusWords.filter(w => WORDS.includes(w))).toEqual([]);
     const { masterSalt, individualSalts, commitHash } = createBonusWordsCommitment(bonusWords);
     expect(verifyBonusWordsCommitment(masterSalt, bonusWords, individualSalts, commitHash)).toBe(true);
   });
 
-  it('verifies every word the round-41 cleanup removed, banned ones included', () => {
-    for (const word of [...ROUND_41_BANNED, ...ROUND_41_REMOVED]) {
+  it('verifies words the round-41 cleanup removed, banned ones included', () => {
+    for (const word of ROUND_41_REMOVED_SAMPLE) {
       expect(WORDS, word).not.toContain(word);
       const { salt, commitHash } = createCommitment(word);
       expect(verifyCommit(salt, word, commitHash), word).toBe(true);

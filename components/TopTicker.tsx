@@ -3,8 +3,10 @@ import { formatPrizeCompact } from '../src/lib/prize-display';
 import { noteServerBuildSha } from '../src/lib/buildFreshness';
 import type { RoundStatus } from '../src/lib/wheel';
 // Already in this route's bundle via pages/index.tsx, so the count costs nothing.
-// Round-aware: round 40 plays with 4,584 words, later rounds with WORDS.
-import { getWordCountForRound } from '../src/lib/word-validation';
+import { WORDS } from '../src/data/guess_words_clean';
+
+// Total words in the game dictionary (for percentage calculation)
+const TOTAL_WORD_COUNT = WORDS.length;
 
 /**
  * Round-state prefetch, started at MODULE EVALUATION — before hydration and
@@ -367,9 +369,9 @@ export default function TopTicker({ onRoundClick, adminFid, onRoundStatusChange,
             {status.globalGuessCount.toLocaleString()}
             <span
               className="text-sm font-normal ml-1.5"
-              style={{ color: getPercentageColor(status.globalGuessCount, getWordCountForRound(status.roundId)) }}
+              style={{ color: getPercentageColor(status.globalGuessCount, TOTAL_WORD_COUNT) }}
             >
-              ({formatGuessPercentage(status.globalGuessCount, getWordCountForRound(status.roundId))})
+              ({formatGuessPercentage(status.globalGuessCount, TOTAL_WORD_COUNT)})
             </span>
           </p>
         </div>

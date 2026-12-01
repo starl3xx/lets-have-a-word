@@ -258,6 +258,8 @@ If you can't play and you're a real human, the most common cause is a brand-new 
 
 Let's Have A Word uses a custom list of **4,379** five-letter words.
 
+The same list is the Dictionary in [Lexigotchi](https://lexigotchi.fun), starl3xx’s other word game, so every word you can guess here is a word there too.
+
 This list is curated by the game's creator and is not the same as Wordle's or any other off-the-shelf word list. Unlike Wordle, which uses separate lists for answers and valid guesses, Let's Have A Word uses a single canonical list.
 
 While there are 12,000+ five-letter entries if you include every possible dictionary term, most of those are obscure or non-standard. The game's list is intentionally curated to keep gameplay fair, challenging, and fun (have you found any easter eggs?).

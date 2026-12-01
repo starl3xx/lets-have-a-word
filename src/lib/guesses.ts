@@ -5,7 +5,7 @@ import type { SubmitGuessResult, SubmitGuessParams, TopGuesser, Round } from '..
 import type { RoundBonusWordRow } from '../db/schema';
 import { checkBurnWordMatch, handleBurnWordWin } from './burn-words';
 import { getActiveRound, getActiveRoundForUpdate } from './rounds';
-import { isValidGuessForRound, isValidGuessInAnyList } from './word-validation';
+import { isValidGuess } from './word-lists';
 import { applyPaidGuessEconomicEffects, resolveRoundAndCreatePayouts } from './economics';
 import { DAILY_LIMITS_RULES } from './daily-limits';
 import { checkAndAnnounceJackpotMilestones, checkAndAnnounceGuessMilestones, announceBonusWordFound } from './announcer';
@@ -702,10 +702,8 @@ export async function submitGuess(params: SubmitGuessParams): Promise<SubmitGues
     };
   }
 
-  // Step 3: Check if word is in dictionary, before touching the database.
-  // Either list counts here (the current one or round 40's); step 5a checks
-  // the real round's list once the round is known.
-  if (!isValidGuessInAnyList(word)) {
+  // Step 3: Check if word is in dictionary (GUESS_WORDS)
+  if (!isValidGuess(word)) {
     return {
       status: 'invalid_word',
       reason: 'not_in_dictionary',
@@ -721,19 +719,6 @@ export async function submitGuess(params: SubmitGuessParams): Promise<SubmitGues
   // Step 5: Check if round is already resolved
   if (round.resolvedAt !== null) {
     return { status: 'round_closed' };
-  }
-
-  // Step 5a: Re-check the dictionary for THIS round.
-  //
-  // Round 40 keeps the list it started with: a word removed in the round-41
-  // cleanup still counts in it, and a word added in the cleanup does not.
-  // Same response as step 3, so a refused word consumes no guess. Delete
-  // this with WORD_LIST_CHANGE_ROUND once round 41 is underway.
-  if (!isValidGuessForRound(word, round.id)) {
-    return {
-      status: 'invalid_word',
-      reason: 'not_in_dictionary',
-    };
   }
 
   // Step 5b: Superguess blocking (Milestone 15)

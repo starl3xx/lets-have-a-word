@@ -18,8 +18,7 @@
  * - BANNED_GUESSES: Words that should never be valid (blacklist)
  *
  * Secret word selection: Uses WORDS only
- * Guess validation: Uses WORDS, except in round 40, which keeps the list it
- * started with (src/data/words_through_round_40.ts, temporary)
+ * Guess validation: Uses WORDS only
  * 
  * @version 7.1.0
  */
@@ -4571,8 +4570,7 @@ export const ROUND_41_ADDITIONS: string[] = [
  * This is the SINGLE source of truth for the game.
  * - Secret words are selected from this list
  * - Guesses are validated against this list
- * - No other word list is used at runtime, except round 40's (see the
- *   file header)
+ * - No other word list is used at runtime
  *
  * Rounds 1-35 played without ROUND_36_ADDITIONS (4438 words).
  * Rounds 1-40 played without the round-41 cleanup (4584 words). The cleanup
