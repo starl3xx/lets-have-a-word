@@ -1076,7 +1076,7 @@ function GameContent() {
 
   /**
    * CRITICAL: Create memoized Set of wrong guesses for O(1) lookup
-   * Using wheelWords.some() would be O(n) through ~4,600 words on every keystroke!
+   * Using wheelWords.some() would be O(n) through ~4,400 words on every keystroke!
    * This must be defined BEFORE the useEffects that use it.
    */
   const wrongGuessesSet = useMemo(() => {
