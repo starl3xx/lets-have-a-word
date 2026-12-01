@@ -12,7 +12,7 @@
 import { db } from '../db';
 import { guesses, rounds, packPurchases } from '../db/schema';
 import { eq, and, sum, count } from 'drizzle-orm';
-import { getWordsForRound } from './word-validation';
+import { getGuessWords } from './word-lists';
 import { getActiveRound, ensureActiveRound } from './rounds';
 import type { WheelWord, WheelWordStatus, WheelResponse } from '../types';
 import { getEthUsdPrice } from './prices';
@@ -94,11 +94,8 @@ export function getEthUsdRate(): number {
 export async function getWheelWordsForRound(roundId: number): Promise<WheelWord[]> {
   console.log(`[getWheelWordsForRound] Fetching wheel words for round ${roundId}`);
 
-  // Get all guessable words (these form the complete wheel).
-  // Round-aware: round 40's wheel shows the list round 40 started with, so
-  // words added in the round-41 cleanup never appear on it and removed ones
-  // stay.
-  const allGuessWords = getWordsForRound(roundId);
+  // Get all guessable words (these form the complete wheel)
+  const allGuessWords = getGuessWords();
   console.log(`[getWheelWordsForRound] Total GUESS_WORDS: ${allGuessWords.length}`);
 
   // Get all guesses for this round (both correct and incorrect).

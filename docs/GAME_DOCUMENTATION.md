@@ -895,7 +895,7 @@ Single curated word list for both guessing and answers.
 - **Categories**: CORE_COMMON (3,455), BIG_PLACES (19), COMMON_NAMES (31), MORPHOLOGICAL (391), SLANG_ALLOWLIST (47), ROUND_36_ADDITIONS (146), ROUND_41_ADDITIONS (293)
 - **Filtering**: BANNED_GUESSES (82 words) excluded automatically
 - **Usage**: Secret word selection, guess validation, wheel display
-- **Rounds**: rounds 1-35 played with 4,438 words and rounds 36-40 with 4,584. The round-41 cleanup removed 509 words (66 of them moved to BANNED_GUESSES) and added 304 (`ROUND_41_ADDITIONS`, and 11 in SLANG_ALLOWLIST). Round 40 was live when it landed, so until round 41 starts, round 40's guesses, typing hint, wheel, Superguess pricing and guess percentages use `WORDS_THROUGH_ROUND_40` (`src/data/words_through_round_40.ts`) through `src/lib/word-validation.ts`.
+- **Rounds**: rounds 1-35 played with 4,438 words and rounds 36-40 with 4,584. The round-41 cleanup removed 509 words (66 of them moved to BANNED_GUESSES) and added 304 (`ROUND_41_ADDITIONS`, and 11 in SLANG_ALLOWLIST). Round 40 was live when it landed, so it kept its own list through a temporary round gate, deleted once round 41 was underway.
 
 #### Architecture (Milestone 7.1)
 - **Single Source of Truth**: One list for all game operations

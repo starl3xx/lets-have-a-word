@@ -212,6 +212,13 @@ NEXT_PUBLIC_PRELAUNCH_MODE=1      # Routes all traffic to /splash
 
 ## Changelog
 
+### 2026-12-01 (during Round 41)
+
+- **The round-40 word gate is gone, and `WORDS` is the only word list again**: round 41 is live and plays with the 4,379-word list, so the gate has no more work to do. This change deletes `src/data/words_through_round_40.ts`, `WORD_LIST_CHANGE_ROUND`, `isValidGuessForRound`, `isValidGuessInAnyList`, `isValidGuessForTyping`, `getWordsForRound`, and `getWordCountForRound`, and the round-41 checks in `validateWordLists()`. Guesses (one dictionary check again), the typing hint, the wheel, Superguess pricing, and both guess percentages read the one list again. The seven files that only the gate touched return to their text from before #338.
+- **The wheel still follows the live round**: #338 also fixed an older bug. An open app kept the old round’s wheel after a new round started, until the player guessed or reloaded. That fix stays: the 60-second wrong-guess poll rebuilds the wheel from the list when it names a new round, and a cached or late response for an older round is ignored. Only the typing hint’s copy of the round id is gone.
+- **`guess_words_clean.ts` changes in two comments only**: they no longer name round 40’s list. Not one word changes. Lexigotchi’s copy of the file now differs from this one in those two comments.
+- **Tests**: the round-40 tests go. The kept tests pin `WORDS` at 4,379 and `BANNED_GUESSES` at 82, check that every addition is a valid guess and answer, and check a sample of removed words. The past-round verification tests keep a sample of removed words in place of the deleted lists. Two test fixtures that stood in for the dictionary size move from 4,584 to 4,379; both Superguess ladder cases keep their tier.
+
 ### 2026-11-28 (during Round 40)
 
 - **The word list is cleaned up for round 41, and not one round earlier**: 509 words leave and 304 join, taking the list from 4,584 to **4,379**. 66 of the 509 are crude, offensive, or sensitive terms, and move to `BANNED_GUESSES` (16 → 82). They are deleted from the category arrays too, so the ban is not all that keeps them out. The other 443 are fragments, foreign words, names, brands, or obscure terms, and are only deleted. The 304 new words are the 293 `ROUND_41_ADDITIONS` and 11 slang words added to `SLANG_ALLOWLIST` (ANONS, LAMBO, STONK, WOJAK, and 7 more). The PR lists every word.
