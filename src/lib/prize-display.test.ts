@@ -241,6 +241,11 @@ describe('prizeFromRoundState', () => {
     expect(prizeFromRoundState({ prizeCurrency: 'word', prizePoolWord: '1.5e26' })).toBeNull();
     expect(prizeFromRoundState({ prizeCurrency: 'eth' })).toBeNull();
     expect(prizeFromRoundState({ prizeCurrency: 'eth', prizePoolEth: 'abc' })).toBeNull();
+    // Number('') is 0: a blank amount must not become "0.0000 ETH".
+    expect(prizeFromRoundState({ prizeCurrency: 'eth', prizePoolEth: '' })).toBeNull();
+    expect(prizeFromRoundState({ prizeCurrency: 'eth', prizePoolEth: '  ' })).toBeNull();
+    expect(prizeFromRoundState({ prizeCurrency: 'eth', prizePoolEth: '-0.5' })).toBeNull();
+    expect(prizeFromRoundState({ prizeCurrency: 'word', prizePoolWord: '' })).toBeNull();
   });
 
   it('gives null for a failed request or an empty body', () => {

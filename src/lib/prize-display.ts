@@ -117,8 +117,11 @@ export function prizeFromRoundState(body: unknown): PrizeAmountInput | null {
       : null;
   }
   if (prizeCurrency === 'eth') {
-    const eth = typeof prizePoolEth === 'string' ? Number(prizePoolEth) : NaN;
-    return Number.isFinite(eth) ? { currency: 'eth', eth: eth.toFixed(4) } : null;
+    // A plain non-negative decimal only: Number('') and Number(' ') are 0,
+    // which would turn a blank amount into "0.0000 ETH".
+    return typeof prizePoolEth === 'string' && /^\d+(\.\d+)?$/.test(prizePoolEth)
+      ? { currency: 'eth', eth: Number(prizePoolEth).toFixed(4) }
+      : null;
   }
   return null;
 }

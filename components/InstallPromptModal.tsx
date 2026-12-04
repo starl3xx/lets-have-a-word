@@ -5,7 +5,7 @@ import { withHostTimeout, HOST_COMPOSE_TIMEOUT_MS } from '../src/lib/hostActions
 import type { SubmitGuessResult } from '../src/types';
 import { haptics } from '../src/lib/haptics';
 import { useTranslation } from '../src/hooks/useTranslation';
-import { getRandomTemplate, renderShareTemplate } from '../src/lib/shareTemplates';
+import { getRandomTemplate, renderShareTemplate, SHARE_PRIZE_WAIT_MS } from '../src/lib/shareTemplates';
 
 interface InstallPromptModalProps {
   fid: number | null;
@@ -57,6 +57,7 @@ export default function InstallPromptModal({
 
   // Fetch prize pool when modal mounts
   useEffect(() => {
+    const releaseHold = setTimeout(() => setRoundStateLoading(false), SHARE_PRIZE_WAIT_MS);
     const fetchPrizePool = async () => {
       try {
         const response = await fetch('/api/round-state');
@@ -68,10 +69,12 @@ export default function InstallPromptModal({
       } catch (err) {
         console.error('[InstallPromptModal] Error fetching prize pool:', err);
       } finally {
+        clearTimeout(releaseHold);
         setRoundStateLoading(false);
       }
     };
     fetchPrizePool();
+    return () => clearTimeout(releaseHold);
   }, []);
 
   /**
@@ -270,8 +273,9 @@ export default function InstallPromptModal({
         </div>
 
         {/* Share button - transforms to success state after sharing */}
-        {/* Held while the round state loads (a fraction of a second), so
-            the cast never goes out before its prize is known. */}
+        {/* Held while the round state loads (usually a fraction of a
+            second, at most SHARE_PRIZE_WAIT_MS), so the cast does not go
+            out before its prize is known. */}
         <button
           onClick={handleShare}
           disabled={isSharing || isInstalling || hasSharedSuccessfully || roundStateLoading}

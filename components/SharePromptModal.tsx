@@ -9,7 +9,7 @@ import sdk from '@farcaster/miniapp-sdk';
 import type { SubmitGuessResult } from '../src/types';
 import { haptics } from '../src/lib/haptics';
 import { useTranslation } from '../src/hooks/useTranslation';
-import { getRandomTemplate, renderShareTemplate } from '../src/lib/shareTemplates';
+import { getRandomTemplate, renderShareTemplate, SHARE_PRIZE_WAIT_MS } from '../src/lib/shareTemplates';
 
 interface SharePromptModalProps {
   fid: number | null;
@@ -51,8 +51,9 @@ export default function SharePromptModal({
   const [roundStats, setRoundStats] = useState<{
     roundId: number;
     guesses: number;
-    players: number;
   } | null>(null);
+  // Its own state, so the count can arrive before or after the round state.
+  const [players, setPlayers] = useState(0);
 
   // Get random interjection once when modal mounts
   const interjection = useMemo(() => getRandomInterjection(), [getRandomInterjection]);
@@ -61,41 +62,42 @@ export default function SharePromptModal({
   // This ensures the template doesn't change during the share flow
   const selectedTemplate = useMemo(() => getRandomTemplate(), []);
 
-  // Fetch round state (prize pool + stats for dynamic OG embed)
+  // Fetch round state (prize pool + stats for dynamic OG embed). The two
+  // requests are independent: the prize and the share button never wait on
+  // the player count, and a failed count cannot drop the prize.
   useEffect(() => {
+    const releaseHold = setTimeout(() => setRoundStateLoading(false), SHARE_PRIZE_WAIT_MS);
     const fetchRoundState = async () => {
       try {
-        // allSettled, so a failed player count cannot drop the prize.
-        const [roundRes, guessersRes] = await Promise.allSettled([
-          fetch('/api/round-state'),
-          fetch('/api/round/top-guessers'),
-        ]);
+        const res = await fetch('/api/round-state');
         // 200 only: a 204 (no active round) has no body to read.
-        if (roundRes.status === 'fulfilled' && roundRes.value.status === 200) {
-          const data = await roundRes.value.json();
-          const prize = prizeFromRoundState(data);
-          if (prize) setJackpot(formatPrizeCompact(prize));
-          if (data.roundId) {
-            setRoundStats(prev => ({
-              roundId: data.roundId,
-              guesses: data.globalGuessCount || 0,
-              players: prev?.players || 0,
-            }));
-          }
-        }
-        if (guessersRes.status === 'fulfilled' && guessersRes.value.ok) {
-          const data = await guessersRes.value.json();
-          if (data.uniqueGuessersCount != null) {
-            setRoundStats(prev => prev ? { ...prev, players: data.uniqueGuessersCount } : prev);
-          }
+        if (res.status !== 200) return;
+        const data = await res.json();
+        const prize = prizeFromRoundState(data);
+        if (prize) setJackpot(formatPrizeCompact(prize));
+        if (data.roundId) {
+          setRoundStats({ roundId: data.roundId, guesses: data.globalGuessCount || 0 });
         }
       } catch (err) {
         console.error('[SharePromptModal] Error fetching round state:', err);
       } finally {
+        clearTimeout(releaseHold);
         setRoundStateLoading(false);
       }
     };
+    const fetchPlayers = async () => {
+      try {
+        const res = await fetch('/api/round/top-guessers');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.uniqueGuessersCount != null) setPlayers(data.uniqueGuessersCount);
+      } catch (err) {
+        console.error('[SharePromptModal] Error fetching player count:', err);
+      }
+    };
     fetchRoundState();
+    fetchPlayers();
+    return () => clearTimeout(releaseHold);
   }, []);
 
   /**
@@ -166,7 +168,7 @@ export default function SharePromptModal({
       round: String(roundStats.roundId),
       jackpot,
       guesses: String(roundStats.guesses),
-      players: String(roundStats.players),
+      players: String(players),
     });
     return `https://letshaveaword.fun/share/${word.toUpperCase()}?${params}`;
   };
@@ -183,10 +185,10 @@ export default function SharePromptModal({
       round: String(roundStats.roundId),
       jackpot,
       guesses: String(roundStats.guesses),
-      players: String(roundStats.players),
+      players: String(players),
     });
     fetch(`/api/og/share?${params}`, { method: 'HEAD' }).catch(() => {});
-  }, [roundStats, guessResult, jackpot]);
+  }, [roundStats, guessResult, jackpot, players]);
 
   // State for verification flow
   const [hasOpenedComposer, setHasOpenedComposer] = useState(false);
@@ -374,8 +376,9 @@ export default function SharePromptModal({
               to the X composer since PR #295, and the button must not claim a
               destination the tap does not go to. Same branch as StatsSheet,
               ReferralSheet and WordmarkDetailModal. */}
-          {/* Held while the round state loads (a fraction of a second), so
-              the cast never goes out before its prize is known. */}
+          {/* Held while the round state loads (usually a fraction of a
+              second, at most SHARE_PRIZE_WAIT_MS), so the cast does not go
+              out before its prize is known. */}
           <button
             onClick={handleShare}
             disabled={isSharing || roundStateLoading}

@@ -215,7 +215,7 @@ NEXT_PUBLIC_PRELAUNCH_MODE=1      # Routes all traffic to /splash
 
 ### 2026-12-04 (during Round 41)
 
-- **A share never names an ETH prize in a $WORD round**: both share prompts (the +1-guess prompt and the first-guess install prompt) started with the prize set to “0.0000 ETH” and replaced it only when `/api/round-state` answered. A tap before that, or a request that failed, cast “The 0.0000 ETH jackpot” during round 41. The share button now waits for the round state, which takes a fraction of a second. The prize goes into the cast only when the round state names its currency, through the new `prizeFromRoundState()` in `prize-display.ts`. When it cannot, the cast uses the existing line with no prize, and never a guessed ETH figure. A failed player count no longer drops the prize from the share card either.
+- **A share never names an ETH prize in a $WORD round**: both share prompts (the +1-guess prompt and the first-guess install prompt) started with the prize set to “0.0000 ETH” and replaced it only when `/api/round-state` answered. A tap before that, or a request that failed, cast “The 0.0000 ETH jackpot” during round 41. The share button now waits for the round state, which usually takes a fraction of a second and never more than 2.5 seconds (`SHARE_PRIZE_WAIT_MS`). The prize goes into the cast only when the round state names its currency and a valid amount, through the new `prizeFromRoundState()` in `prize-display.ts`. Without one, the cast uses the existing line with no prize, and never a guessed ETH figure. The +1 share prompt now loads the prize and the player count separately, so a slow or failed player count can no longer hold up the prize or drop it.
 
 ### 2026-12-01 (after Round 40)
 
