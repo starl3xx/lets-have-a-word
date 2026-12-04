@@ -4184,7 +4184,7 @@ const haptics = {
 
 **Share Text Format:**
 ```
-I just hit the {jackpot} ETH jackpot on Let's Have A Word! 🎉🟩
+I just hit the {prize} jackpot on Let's Have A Word! 🎉🟩
 
 I found the winning word "{word}" in round #{roundId}!
 

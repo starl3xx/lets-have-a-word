@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { formatPrize } from '../src/lib/prize-display';
+import { formatPrize, prizeFromRoundState } from '../src/lib/prize-display';
 import sdk from '@farcaster/miniapp-sdk';
 import { withHostTimeout, HOST_COMPOSE_TIMEOUT_MS } from '../src/lib/hostActions';
 import type { SubmitGuessResult } from '../src/types';
@@ -42,9 +42,12 @@ export default function InstallPromptModal({
   const [isSharing, setIsSharing] = useState(false);
   const [isInstalling, setIsInstalling] = useState(false);
   const [hasSharedSuccessfully, setHasSharedSuccessfully] = useState(false);
-  const [prizePoolEth, setPrizePoolEth] = useState<string>('0.0000');
-  const [prizeCurrency, setPrizeCurrency] = useState<'eth' | 'word'>('eth');
-  const [prizePoolWord, setPrizePoolWord] = useState<string | undefined>(undefined);
+  // The prize with its unit ("0.0216 ETH" / "78,125,000 $WORD"), or null when
+  // the round state has not loaded or did not say. Never a default: the modal
+  // once started at "0.0000 ETH", and a share before the load cast that
+  // during a $WORD round.
+  const [jackpot, setJackpot] = useState<string | null>(null);
+  const [roundStateLoading, setRoundStateLoading] = useState(true);
 
   // Get random interjection once when modal mounts
   const interjection = useMemo(() => getRandomInterjection(), [getRandomInterjection]);
@@ -57,16 +60,15 @@ export default function InstallPromptModal({
     const fetchPrizePool = async () => {
       try {
         const response = await fetch('/api/round-state');
-        if (response.ok) {
-          const data = await response.json();
-          if (data.prizePoolEth) {
-            setPrizePoolEth(data.prizePoolEth);
-          }
-          if (data.prizeCurrency) setPrizeCurrency(data.prizeCurrency);
-          if (data.prizePoolWord) setPrizePoolWord(data.prizePoolWord);
+        // 200 only: a 204 (no active round) has no body to read.
+        if (response.status === 200) {
+          const prize = prizeFromRoundState(await response.json());
+          if (prize) setJackpot(formatPrize(prize));
         }
       } catch (err) {
         console.error('[InstallPromptModal] Error fetching prize pool:', err);
+      } finally {
+        setRoundStateLoading(false);
       }
     };
     fetchPrizePool();
@@ -84,34 +86,21 @@ export default function InstallPromptModal({
   };
 
   /**
-   * The prize with its unit, e.g. "0.0216 ETH" or "78,125,000 $WORD".
-   *
-   * The unit is part of the value rather than hardcoded in the templates,
-   * because the share text is public — a $WORD round advertising an ETH prize
-   * would be wrong on nine different casts.
-   */
-  const formatJackpot = (): string =>
-    formatPrize({
-      currency: prizeCurrency,
-      eth: prizePoolEth ? parseFloat(prizePoolEth).toFixed(4) : '0.0000',
-      word: prizePoolWord,
-    });
-
-  /**
    * Get the share text using selected template
    */
   const getShareText = (): string => {
     const word = getGuessedWord();
-    const jackpot = formatJackpot();
 
-    if (word) {
+    // The prize carries its unit, because the templates do not. Without a
+    // known prize, the line below, which names none.
+    if (word && jackpot) {
       return renderShareTemplate(selectedTemplate, word, jackpot);
     }
 
     return `I'm playing Let's Have A Word!\n\nDaily jackpot-based word puzzle on Base.\n\n@letshaveaword`;
   };
 
-  const shareText = useMemo(() => getShareText(), [selectedTemplate, guessResult, prizePoolEth, prizeCurrency, prizePoolWord]);
+  const shareText = useMemo(() => getShareText(), [selectedTemplate, guessResult, jackpot]);
 
   /**
    * Handle share action - opens composer, then transitions to success state
@@ -281,13 +270,15 @@ export default function InstallPromptModal({
         </div>
 
         {/* Share button - transforms to success state after sharing */}
+        {/* Held while the round state loads (a fraction of a second), so
+            the cast never goes out before its prize is known. */}
         <button
           onClick={handleShare}
-          disabled={isSharing || isInstalling || hasSharedSuccessfully}
+          disabled={isSharing || isInstalling || hasSharedSuccessfully || roundStateLoading}
           className={`w-full text-lg flex items-center justify-center gap-3 ${
             hasSharedSuccessfully
               ? 'bg-green-500 text-white rounded-btn py-3 px-4 font-semibold cursor-default'
-              : `btn-accent ${(isSharing || isInstalling) ? 'opacity-50 cursor-not-allowed' : ''}`
+              : `btn-accent ${(isSharing || isInstalling || roundStateLoading) ? 'opacity-50 cursor-not-allowed' : ''}`
           }`}
         >
           {!isSharing && !hasSharedSuccessfully && (
