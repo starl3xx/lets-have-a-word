@@ -3,6 +3,8 @@ import {
   formatEthAmount,
   formatPrizeValue,
   formatPrize,
+  formatPrizeCompact,
+  prizeFromRoundState,
   prizeUnit,
   formatPrizeUsd,
   wordUsdValue,
@@ -201,5 +203,54 @@ describe('bonusWordRewardRule', () => {
    */
   it('agrees with BONUS_WORD_USD_CENTS', () => {
     expect(bonusWordRewardRule('word')).toContain(formatUsdCents(BONUS_WORD_USD_CENTS));
+  });
+});
+
+/**
+ * The share modals build public cast text from this. A body that does not
+ * name the currency must give null, never an ETH prize: casts in round 41
+ * said "The 0.0000 ETH jackpot" while the round paid $WORD.
+ */
+describe('prizeFromRoundState', () => {
+  it('reads a $WORD round as $WORD, from the body the live endpoint serves', () => {
+    const body = {
+      roundId: 41,
+      prizePoolEth: '0.000000000000000000',
+      prizePoolUsd: '39.44',
+      prizeCurrency: 'word',
+      prizePoolWord: '164986864048338367806646523',
+    };
+    const prize = prizeFromRoundState(body);
+    expect(prize).toEqual({ currency: 'word', word: '164986864048338367806646523' });
+    expect(formatPrizeCompact(prize!)).toBe('165M $WORD');
+  });
+
+  it('reads an ETH round as ETH, at four decimals', () => {
+    const prize = prizeFromRoundState({ prizeCurrency: 'eth', prizePoolEth: '0.02160000' });
+    expect(prize).toEqual({ currency: 'eth', eth: '0.0216' });
+    expect(formatPrize(prize!)).toBe('0.0216 ETH');
+  });
+
+  it('gives null, not ETH, when the body does not name the currency', () => {
+    expect(prizeFromRoundState({ roundId: 41, prizePoolEth: '0.0000' })).toBeNull();
+    expect(prizeFromRoundState({ prizeCurrency: 'usd', prizePoolEth: '1' })).toBeNull();
+  });
+
+  it('gives null when the amount for the named currency is missing or malformed', () => {
+    expect(prizeFromRoundState({ prizeCurrency: 'word', prizePoolEth: '0.0000' })).toBeNull();
+    expect(prizeFromRoundState({ prizeCurrency: 'word', prizePoolWord: '1.5e26' })).toBeNull();
+    expect(prizeFromRoundState({ prizeCurrency: 'eth' })).toBeNull();
+    expect(prizeFromRoundState({ prizeCurrency: 'eth', prizePoolEth: 'abc' })).toBeNull();
+    // Number('') is 0: a blank amount must not become "0.0000 ETH".
+    expect(prizeFromRoundState({ prizeCurrency: 'eth', prizePoolEth: '' })).toBeNull();
+    expect(prizeFromRoundState({ prizeCurrency: 'eth', prizePoolEth: '  ' })).toBeNull();
+    expect(prizeFromRoundState({ prizeCurrency: 'eth', prizePoolEth: '-0.5' })).toBeNull();
+    expect(prizeFromRoundState({ prizeCurrency: 'word', prizePoolWord: '' })).toBeNull();
+  });
+
+  it('gives null for a failed request or an empty body', () => {
+    expect(prizeFromRoundState(null)).toBeNull();
+    expect(prizeFromRoundState(undefined)).toBeNull();
+    expect(prizeFromRoundState({ error: 'Too many requests' })).toBeNull();
   });
 });

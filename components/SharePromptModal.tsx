@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { formatPrizeCompact } from '../src/lib/prize-display';
+import { formatPrizeCompact, prizeFromRoundState } from '../src/lib/prize-display';
 import { useReloadHold } from '../src/lib/buildFreshness';
 import { withHostTimeout, openXComposer, HOST_COMPOSE_TIMEOUT_MS, X_BUTTON_CLASS } from '../src/lib/hostActions';
 import { useIsInMiniApp } from '../src/hooks/useIsInMiniApp';
@@ -9,7 +9,7 @@ import sdk from '@farcaster/miniapp-sdk';
 import type { SubmitGuessResult } from '../src/types';
 import { haptics } from '../src/lib/haptics';
 import { useTranslation } from '../src/hooks/useTranslation';
-import { getRandomTemplate, renderShareTemplate } from '../src/lib/shareTemplates';
+import { getRandomTemplate, renderShareTemplate, SHARE_PRIZE_WAIT_MS } from '../src/lib/shareTemplates';
 
 interface SharePromptModalProps {
   fid: number | null;
@@ -42,14 +42,18 @@ export default function SharePromptModal({
   const { inMiniApp, resolved } = useIsInMiniApp();
   const [isSharing, setIsSharing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [prizePoolEth, setPrizePoolEth] = useState<string>('0.0000');
-  const [prizeCurrency, setPrizeCurrency] = useState<'eth' | 'word'>('eth');
-  const [prizePoolWord, setPrizePoolWord] = useState<string | undefined>(undefined);
+  // The prize with its unit ("0.0216 ETH" / "165M $WORD"), or null when the
+  // round state has not loaded or did not say. Never a default: the modal
+  // once started at "0.0000 ETH", and a share before the load cast that
+  // during a $WORD round.
+  const [jackpot, setJackpot] = useState<string | null>(null);
+  const [roundStateLoading, setRoundStateLoading] = useState(true);
   const [roundStats, setRoundStats] = useState<{
     roundId: number;
     guesses: number;
-    players: number;
   } | null>(null);
+  // Its own state, so the count can arrive before or after the round state.
+  const [players, setPlayers] = useState(0);
 
   // Get random interjection once when modal mounts
   const interjection = useMemo(() => getRandomInterjection(), [getRandomInterjection]);
@@ -58,38 +62,42 @@ export default function SharePromptModal({
   // This ensures the template doesn't change during the share flow
   const selectedTemplate = useMemo(() => getRandomTemplate(), []);
 
-  // Fetch round state (prize pool + stats for dynamic OG embed)
+  // Fetch round state (prize pool + stats for dynamic OG embed). The two
+  // requests are independent: the prize and the share button never wait on
+  // the player count, and a failed count cannot drop the prize.
   useEffect(() => {
+    const releaseHold = setTimeout(() => setRoundStateLoading(false), SHARE_PRIZE_WAIT_MS);
     const fetchRoundState = async () => {
       try {
-        const [roundRes, guessersRes] = await Promise.all([
-          fetch('/api/round-state'),
-          fetch('/api/round/top-guessers'),
-        ]);
-        if (roundRes.ok) {
-          const data = await roundRes.json();
-          if (data.prizePoolEth) setPrizePoolEth(data.prizePoolEth);
-          if (data.prizeCurrency) setPrizeCurrency(data.prizeCurrency);
-          if (data.prizePoolWord) setPrizePoolWord(data.prizePoolWord);
-          if (data.roundId) {
-            setRoundStats(prev => ({
-              roundId: data.roundId,
-              guesses: data.globalGuessCount || 0,
-              players: prev?.players || 0,
-            }));
-          }
-        }
-        if (guessersRes.ok) {
-          const data = await guessersRes.json();
-          if (data.uniqueGuessersCount != null) {
-            setRoundStats(prev => prev ? { ...prev, players: data.uniqueGuessersCount } : prev);
-          }
+        const res = await fetch('/api/round-state');
+        // 200 only: a 204 (no active round) has no body to read.
+        if (res.status !== 200) return;
+        const data = await res.json();
+        const prize = prizeFromRoundState(data);
+        if (prize) setJackpot(formatPrizeCompact(prize));
+        if (data.roundId) {
+          setRoundStats({ roundId: data.roundId, guesses: data.globalGuessCount || 0 });
         }
       } catch (err) {
         console.error('[SharePromptModal] Error fetching round state:', err);
+      } finally {
+        clearTimeout(releaseHold);
+        setRoundStateLoading(false);
+      }
+    };
+    const fetchPlayers = async () => {
+      try {
+        const res = await fetch('/api/round/top-guessers');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.uniqueGuessersCount != null) setPlayers(data.uniqueGuessersCount);
+      } catch (err) {
+        console.error('[SharePromptModal] Error fetching player count:', err);
       }
     };
     fetchRoundState();
+    fetchPlayers();
+    return () => clearTimeout(releaseHold);
   }, []);
 
   /**
@@ -126,42 +134,25 @@ export default function SharePromptModal({
   };
 
   /**
-   * The prize with its unit, e.g. "0.0216 ETH" or "105M $WORD".
-   *
-   * The unit is part of the value rather than hardcoded in the templates,
-   * because the share text is public — a $WORD round advertising an ETH prize
-   * would be wrong on nine different casts.
-   *
-   * $WORD is compact so the card matches the number in the app; ETH passes
-   * through unchanged, because formatPrizeCompact's ETH branch is the same
-   * four decimals formatPrize produced.
-   */
-  const formatJackpot = (): string =>
-    formatPrizeCompact({
-      currency: prizeCurrency,
-      eth: prizePoolEth ? parseFloat(prizePoolEth).toFixed(4) : '0.0000',
-      word: prizePoolWord,
-    });
-
-  /**
    * Get the share text using selected template
    * Milestone 8.1: Uses rotating templates with dynamic values
    */
   const getShareText = (): string => {
     const word = getGuessedWord();
-    const jackpot = formatJackpot();
 
-    // If we have a word (incorrect guess), use the rotating template
-    if (word) {
+    // A word (incorrect guess) and a known prize: the rotating template.
+    // The prize carries its unit, because the templates do not: $WORD is
+    // compact so the cast matches the number in the app.
+    if (word && jackpot) {
       return renderShareTemplate(selectedTemplate, word, jackpot);
     }
 
-    // Fallback for cases without a word (URL provided via embed)
+    // Fallback without a word, or without a prize (URL provided via embed)
     return `I'm playing Let's Have A Word! 🔤\n\nDaily jackpot-based word puzzle on Base.\n\n@letshaveaword`;
   };
 
   // Memoize the share text so it doesn't change during the modal session
-  const shareText = useMemo(() => getShareText(), [selectedTemplate, guessResult, prizePoolEth, prizeCurrency, prizePoolWord]);
+  const shareText = useMemo(() => getShareText(), [selectedTemplate, guessResult, jackpot]);
 
   /**
    * Build the dynamic embed URL with word + round stats for OG image
@@ -171,13 +162,13 @@ export default function SharePromptModal({
     // Only generate dynamic OG for incorrect guesses (correct guesses use WinnerShareCard)
     if (!guessResult || guessResult.status !== 'incorrect') return 'https://letshaveaword.fun';
     const word = guessResult.word;
-    if (!word || !roundStats) return 'https://letshaveaword.fun';
+    if (!word || !roundStats || !jackpot) return 'https://letshaveaword.fun';
 
     const params = new URLSearchParams({
       round: String(roundStats.roundId),
-      jackpot: formatJackpot(),
+      jackpot,
       guesses: String(roundStats.guesses),
-      players: String(roundStats.players),
+      players: String(players),
     });
     return `https://letshaveaword.fun/share/${word.toUpperCase()}?${params}`;
   };
@@ -186,18 +177,18 @@ export default function SharePromptModal({
   // (cold start + Satori render can take 2-3s, which may exceed crawler timeouts)
   const embedUrl = getEmbedUrl();
   useEffect(() => {
-    if (!roundStats || !guessResult || guessResult.status !== 'incorrect') return;
+    if (!roundStats || !jackpot || !guessResult || guessResult.status !== 'incorrect') return;
     const word = guessResult.word;
     if (!word) return;
     const params = new URLSearchParams({
       word: word.toUpperCase(),
       round: String(roundStats.roundId),
-      jackpot: formatJackpot(),
+      jackpot,
       guesses: String(roundStats.guesses),
-      players: String(roundStats.players),
+      players: String(players),
     });
     fetch(`/api/og/share?${params}`, { method: 'HEAD' }).catch(() => {});
-  }, [roundStats, guessResult, prizePoolEth]);
+  }, [roundStats, guessResult, jackpot, players]);
 
   // State for verification flow
   const [hasOpenedComposer, setHasOpenedComposer] = useState(false);
@@ -385,12 +376,15 @@ export default function SharePromptModal({
               to the X composer since PR #295, and the button must not claim a
               destination the tap does not go to. Same branch as StatsSheet,
               ReferralSheet and WordmarkDetailModal. */}
+          {/* Held while the round state loads (usually a fraction of a
+              second, at most SHARE_PRIZE_WAIT_MS), so the cast does not go
+              out before its prize is known. */}
           <button
             onClick={handleShare}
-            disabled={isSharing}
+            disabled={isSharing || roundStateLoading}
             className={`w-full text-lg flex items-center justify-center gap-3 ${
               inMiniApp ? 'btn-accent' : 'py-4 px-6 ' + X_BUTTON_CLASS
-            } ${isSharing ? 'opacity-50 cursor-not-allowed' : ''}`}
+            } ${isSharing || roundStateLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
           >
             {!isSharing && !hasOpenedComposer &&
               (inMiniApp ? (

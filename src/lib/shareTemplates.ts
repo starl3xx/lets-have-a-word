@@ -15,6 +15,17 @@
  */
 
 /**
+ * How long a share prompt holds its share button for the round state.
+ *
+ * The prize goes into the cast only once the round state names it, so the
+ * button waits for that request, which usually takes well under a second.
+ * A stalled request must not keep a player from sharing: after this long the
+ * button is released, and the cast uses the line with no prize unless the
+ * prize arrives before the tap.
+ */
+export const SHARE_PRIZE_WAIT_MS = 2500;
+
+/**
  * Share copy templates for incorrect guesses
  * Selected at random when share modal opens
  */

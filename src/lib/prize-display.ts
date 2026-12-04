@@ -100,6 +100,33 @@ export function formatPrizeCompact(input: PrizeAmountInput): string {
 }
 
 /**
+ * The live round's prize from an `/api/round-state` body, or null when the
+ * body does not say which currency the round pays and how much.
+ *
+ * Never defaults to ETH. The share modals once started at "0.0000 ETH" and
+ * waited for this body; a tap before it arrived, or a request that failed,
+ * cast "The 0.0000 ETH jackpot" during a $WORD round. A caller with null
+ * leaves the prize out instead.
+ */
+export function prizeFromRoundState(body: unknown): PrizeAmountInput | null {
+  if (!body || typeof body !== 'object') return null;
+  const { prizeCurrency, prizePoolEth, prizePoolWord } = body as Record<string, unknown>;
+  if (prizeCurrency === 'word') {
+    return typeof prizePoolWord === 'string' && /^\d+$/.test(prizePoolWord)
+      ? { currency: 'word', word: prizePoolWord }
+      : null;
+  }
+  if (prizeCurrency === 'eth') {
+    // A plain non-negative decimal only: Number('') and Number(' ') are 0,
+    // which would turn a blank amount into "0.0000 ETH".
+    return typeof prizePoolEth === 'string' && /^\d+(\.\d+)?$/.test(prizePoolEth)
+      ? { currency: 'eth', eth: Number(prizePoolEth).toFixed(4) }
+      : null;
+  }
+  return null;
+}
+
+/**
  * Public compact form for a bare $WORD amount ("78.7M", "1.50M") — the same
  * three-significant-digit rule the info bar uses, so every surface rounds
  * identically.
