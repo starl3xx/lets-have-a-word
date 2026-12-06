@@ -213,6 +213,10 @@ NEXT_PUBLIC_PRELAUNCH_MODE=1      # Routes all traffic to /splash
 
 ## Changelog
 
+### 2026-12-06 (during Round 41)
+
+- **A failed staking action is reported to Sentry**: claims, from Claim and from Claim + Restake, have failed since 2026-12-05 with “Transaction failed. Please try again.”, and none reached the chain: the wallet refused each one before sending. The same claim succeeds when simulated against Base from the same wallet, and the app maps every wallet error to one friendly line and kept nothing else, so the wallet’s reason was lost. `useStaking` now reports each failed stake, unstake, claim, or restake to Sentry, once per error and never when the player declines in their wallet. The report carries the action, the stage (send or receipt), the wallet connector, the network, and the wallet’s own words from every link of the error’s cause chain (`describeWalletError` in the new `src/lib/wallet-errors.ts`). This diagnoses the failure; it does not fix it.
+
 ### 2026-12-04 (during Round 41)
 
 - **A share never names an ETH prize in a $WORD round**: both share prompts (the +1-guess prompt and the first-guess install prompt) started with the prize set to “0.0000 ETH” and replaced it only when `/api/round-state` answered. A tap before that, or a request that failed, cast “The 0.0000 ETH jackpot” during round 41. The share button now waits for the round state, which usually takes a fraction of a second and never more than 2.5 seconds (`SHARE_PRIZE_WAIT_MS`). The prize goes into the cast only when the round state names its currency and a valid amount, through the new `prizeFromRoundState()` in `prize-display.ts`. Without one, the cast uses the existing line with no prize, and never a guessed ETH figure. The +1 share prompt now loads the prize and the player count separately, so a slow or failed player count can no longer hold up the prize or drop it.
