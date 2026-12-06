@@ -15,6 +15,8 @@ import { useWriteContract, useWaitForTransactionReceipt, useAccount, useReadCont
 import { parseUnits, maxUint256 } from 'viem';
 import { base } from 'wagmi/chains';
 import { ERC_8021_SUFFIX } from '../config/wagmi';
+import { captureExceptionLazy } from '../lib/sentry-lazy';
+import { describeWalletError, isUserRejection } from '../lib/wallet-errors';
 
 // $WORD token address (ERC-20 for approve)
 const WORD_TOKEN_ADDRESS = '0x304e649e69979298bd1aee63e175adf07885fb4b' as `0x${string}`;
@@ -125,7 +127,7 @@ export function useStaking(): UseStakingReturn {
   // Track the final tx hash (stake/withdraw/claim, not approve)
   const [finalTxHash, setFinalTxHash] = useState<`0x${string}` | undefined>(undefined);
 
-  const { address: userAddress } = useAccount();
+  const { address: userAddress, connector, chainId: connectionChainId } = useAccount();
 
   // Read current allowance to skip approve when sufficient
   const { data: currentAllowance, refetch: refetchAllowance } = useReadContract({
@@ -275,11 +277,38 @@ export function useStaking(): UseStakingReturn {
     }
   }, [txHash, phase]);
 
+  // Read by the error report below without making it re-run on every change.
+  const reportContextRef = useRef({ currentAction, phase, connectorId: connector?.id, connectionChainId });
+  reportContextRef.current = { currentAction, phase, connectorId: connector?.id, connectionChainId };
+  const reportedErrorRef = useRef<unknown>(null);
+
   // Handle errors
   useEffect(() => {
     if (isWriteError || isReceiptError) {
-      setActionError(writeError || receiptError || null);
+      const err = writeError || receiptError || null;
+      setActionError(err);
       setPhase('error');
+
+      // Report it. The screen shows one friendly line and kept nothing else,
+      // so a claim the wallet refused before sending left no trace anywhere.
+      // Once per error, and never when the player said no.
+      if (err && err !== reportedErrorRef.current && !isUserRejection(err)) {
+        reportedErrorRef.current = err;
+        const ctx = reportContextRef.current;
+        captureExceptionLazy(err, {
+          tags: {
+            type: 'staking',
+            action: ctx.currentAction ?? 'unknown',
+            stage: isWriteError ? 'send' : 'receipt',
+            connector: ctx.connectorId ?? 'none',
+          },
+          extra: {
+            phase: ctx.phase,
+            connectionChainId: ctx.connectionChainId ?? null,
+            walletError: describeWalletError(err),
+          },
+        });
+      }
     }
   }, [isWriteError, isReceiptError, writeError, receiptError]);
 
