@@ -7,7 +7,9 @@
  * - hasSeenOgHunterThanks: Whether user has seen the OG Hunter thank-you modal
  * - isOgHunter: Whether user is eligible as an OG Hunter (added mini app + verified cast)
  * - ogHunterAwarded: Whether user has already claimed their OG Hunter badge
- * - hasSeenLexigotchiBeta: Whether user has seen the Lexigotchi beta-tester popup
+ * - hasSeenLexigotchiLaunch: Whether the Lexigotchi launch popup is done with
+ *   (seen, or past Lexigotchi’s beta snapshot)
+ * - hasSeenLexigotchiBeta: retired, always true (see the interface)
  *
  * Used by OnboardingManager to decide which modals to show post-launch.
  */
@@ -19,13 +21,24 @@ import { eq, and } from 'drizzle-orm';
 import { getActiveRound } from '../../../src/lib/rounds';
 import { REWARD_GATE_GRANDFATHER_LAST_ROUND } from '../../../config/economy';
 import { EARLY_ADOPTER_LAST_ROUND } from '../../../src/lib/wordmarks';
+import { isLexigotchiLaunchOfferOpen } from '../../../src/lib/lexigotchi';
 
 export interface OnboardingStatusResponse {
   hasSeenIntro: boolean;
   hasSeenOgHunterThanks: boolean;
   hasSeenRound34Announcement: boolean;
-  /** Whether user has seen the one-time Lexigotchi beta-tester popup */
+  /**
+   * RETIRED 2026-12-09, always true. The beta-tester popup it gated is gone,
+   * but a cached older bundle still reads this field, and `true` keeps that
+   * bundle from offering the old “DM starl3xx” ask.
+   */
   hasSeenLexigotchiBeta: boolean;
+  /**
+   * Whether the one-time Lexigotchi launch popup is done with: the player has
+   * seen it, or Lexigotchi’s beta snapshot has passed and its offer with it.
+   * The cutoff lives here, server side, so every client reads one clock.
+   */
+  hasSeenLexigotchiLaunch: boolean;
   /**
    * True only while the ACTIVE round pays $WORD. This is the leak guard: the
    * round-34 announcement is never offered before round 34 actually starts,
@@ -76,7 +89,7 @@ export default async function handler(
           hasSeenIntro: true,
           hasSeenOgHunterThanks: true,
           hasSeenRound34Announcement: true,
-          hasSeenLexigotchiBeta: true,
+          hasSeenLexigotchiLaunch: true,
           firstGuessRound: true,
           addedMiniAppAt: true,
         },
@@ -100,6 +113,7 @@ export default async function handler(
     ]);
 
     const wordEraActive = activeRound?.prizeCurrency === 'word';
+    const lexigotchiOfferOpen = isLexigotchiLaunchOfferOpen();
 
     // If user doesn't exist, return defaults (not an error - user may be new)
     if (!user) {
@@ -107,7 +121,8 @@ export default async function handler(
         hasSeenIntro: false,
         hasSeenOgHunterThanks: false,
         hasSeenRound34Announcement: false,
-        hasSeenLexigotchiBeta: false,
+        hasSeenLexigotchiBeta: true,
+        hasSeenLexigotchiLaunch: !lexigotchiOfferOpen,
         wordEraActive,
         grandfathered: false,
         earlyAdopter: false,
@@ -125,7 +140,8 @@ export default async function handler(
       hasSeenIntro: user.hasSeenIntro,
       hasSeenOgHunterThanks: user.hasSeenOgHunterThanks,
       hasSeenRound34Announcement: user.hasSeenRound34Announcement,
-      hasSeenLexigotchiBeta: user.hasSeenLexigotchiBeta,
+      hasSeenLexigotchiBeta: true,
+      hasSeenLexigotchiLaunch: user.hasSeenLexigotchiLaunch || !lexigotchiOfferOpen,
       wordEraActive,
       grandfathered:
         user.firstGuessRound != null &&
