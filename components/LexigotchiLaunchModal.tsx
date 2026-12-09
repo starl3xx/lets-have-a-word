@@ -1,38 +1,33 @@
 /**
- * LexigotchiBetaModal Component
+ * LexigotchiLaunchModal Component
  *
- * A one-time popup that tells players about Lexigotchi, starl3xx’s new
- * letter-character game, and asks for beta testers. The one CTA opens a
- * Farcaster direct cast to starl3xx with the message already typed.
+ * A one-time popup that tells players Lexigotchi, starl3xx’s new
+ * letter-character game, opens on Base mainnet on December 22, and that
+ * finishing its beta checklist by December 21 earns the gift-only Holidays 2026
+ * card face. The one CTA opens the game: as a mini app inside a Farcaster host,
+ * as a web page anywhere else.
  *
- * Shown once per PLAYER: OnboardingManager marks `has_seen_lexigotchi_beta`
+ * It replaces the beta-tester popup of 2026-11-25 (“DM starl3xx”), with a flag
+ * of its own so that players who saw that one see this one too.
+ *
+ * Shown once per PLAYER: OnboardingManager marks `has_seen_lexigotchi_launch`
  * the moment this renders, and offers it only to returning players with no
- * other onboarding step pending (see OnboardingManager).
+ * other onboarding step pending (see OnboardingManager). /api/onboarding/status
+ * stops offering it after Lexigotchi’s beta snapshot (src/lib/lexigotchi.ts).
  *
- * Born with an expiry: when the beta closes, delete this file, its step in
- * OnboardingManager, and `hasSeenLexigotchiBeta` from /api/onboarding/status.
- * Keep the column, as with has_seen_superguess_announcement.
+ * Born with an expiry: once the snapshot has passed, delete this file, its step
+ * in OnboardingManager, and `hasSeenLexigotchiLaunch` from
+ * /api/onboarding/status. Keep the column, as with has_seen_lexigotchi_beta.
  */
 import { useEffect } from 'react';
 import ExternalLink from './ExternalLink';
 import { triggerHaptic } from '../src/lib/haptics';
-
-/** starl3xx on Farcaster (fname `starl3xx`, checked on a hub 2026-11-25). */
-const STARL3XX_FID = 6500;
-
-const DM_TEXT = 'Hey! I saw Lexigotchi in Let’s Have A Word! and I’d like to be a beta tester.';
-
-/**
- * Farcaster's direct cast intent: opens a DM composer to the FID with the
- * text prefilled. Documented at
- * https://docs.farcaster.xyz/reference/farcaster/direct-casts
- */
-export const LEXIGOTCHI_BETA_DM_URL = `https://farcaster.xyz/~/inbox/create/${STARL3XX_FID}?text=${encodeURIComponent(DM_TEXT)}`;
+import { LEXIGOTCHI_PLAY_URL } from '../src/lib/lexigotchi';
 
 /** The header art’s own paper color, so the picture reads full-bleed. */
 const HEADER_BG = '#FBF4E3';
 
-interface LexigotchiBetaModalProps {
+interface LexigotchiLaunchModalProps {
   onDismiss: () => void;
   fid?: number;
 }
@@ -45,9 +40,9 @@ function logEvent(eventType: string, fid?: number) {
   }).catch(() => {});
 }
 
-export default function LexigotchiBetaModal({ onDismiss, fid }: LexigotchiBetaModalProps) {
+export default function LexigotchiLaunchModal({ onDismiss, fid }: LexigotchiLaunchModalProps) {
   useEffect(() => {
-    logEvent('lexigotchi_beta_viewed', fid);
+    logEvent('lexigotchi_launch_viewed', fid);
   }, [fid]);
 
   const handleDismiss = () => {
@@ -56,8 +51,8 @@ export default function LexigotchiBetaModal({ onDismiss, fid }: LexigotchiBetaMo
   };
 
   // Close on the next tick, so the link opens before the anchor unmounts.
-  const handleDm = () => {
-    logEvent('lexigotchi_beta_dm_clicked', fid);
+  const handlePlay = () => {
+    logEvent('lexigotchi_launch_play_clicked', fid);
     triggerHaptic('success');
     setTimeout(onDismiss, 0);
   };
@@ -70,7 +65,7 @@ export default function LexigotchiBetaModal({ onDismiss, fid }: LexigotchiBetaMo
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="lexigotchi-beta-title"
+        aria-labelledby="lexigotchi-launch-title"
         className="bg-white rounded-card shadow-modal max-w-md w-full max-h-[85vh] overflow-y-auto overscroll-contain"
         onClick={(e) => e.stopPropagation()}
       >
@@ -85,24 +80,27 @@ export default function LexigotchiBetaModal({ onDismiss, fid }: LexigotchiBetaMo
         </div>
 
         <div className="p-6 space-y-4 text-center">
-          <h2 id="lexigotchi-beta-title" className="text-xl font-bold text-gray-900">
-            Meet Lexigotchi
+          <h2 id="lexigotchi-launch-title" className="text-xl font-bold text-gray-900 text-balance">
+            Lexigotchi launches December&nbsp;22
           </h2>
           <p className="text-gray-700 text-balance">
-            A new word game from starl3xx. Collect letter characters, roll them from lowercase
-            to UPPERCASE, and claim words that are yours alone.
+            A new word game from starl3xx, opening on Base. Collect letter characters, roll them
+            from lowercase to UPPERCASE, and claim words that are yours alone.
           </p>
           <p className="text-gray-700 text-balance">
-            It’s in beta now, and we need testers. Want in?
+            Play the beta now. Finish 7 quick steps by December&nbsp;21, and the limited
+            Holidays&nbsp;2026 card face is yours free at launch. It’s gift-only, never sold in the
+            Shop.
           </p>
 
           <div className="space-y-2 pt-1">
             <ExternalLink
-              href={LEXIGOTCHI_BETA_DM_URL}
-              onClick={handleDm}
+              href={LEXIGOTCHI_PLAY_URL}
+              miniApp
+              onClick={handlePlay}
               className="btn-primary-lg w-full block"
             >
-              DM starl3xx
+              Play the beta
             </ExternalLink>
             <button onClick={handleDismiss} className="btn-ghost w-full">
               Maybe later

@@ -5,7 +5,8 @@
  * 1. "How It Works" modal (FirstTimeOverlay) - shown to all new users
  * 2. "Hey, OG Hunter!" modal - shown only to OG Hunters after step 1
  * 3. Round 34 announcement - only while a $WORD round is active
- * 4. Lexigotchi beta-tester popup - returning players only, see below
+ * 4. Lexigotchi launch popup - returning players only, until Lexigotchi's
+ *    beta snapshot on 2026-12-21, see below
  *
  * The Superguess announcement used to sit between steps 2 and 3. It was a
  * feature-launch notice, and everyone it was written for has long since been
@@ -34,7 +35,7 @@ import { useState, useEffect, useCallback } from 'react';
 import FirstTimeOverlay from './FirstTimeOverlay';
 import OgHunterThanksModal from './OgHunterThanksModal';
 import Round34AnnouncementModal from './Round34AnnouncementModal';
-import LexigotchiBetaModal from './LexigotchiBetaModal';
+import LexigotchiLaunchModal from './LexigotchiLaunchModal';
 import type { OnboardingStatusResponse } from '../pages/api/onboarding/status';
 
 interface OnboardingManagerProps {
@@ -49,10 +50,10 @@ type OnboardingStep =
   | 'howItWorks'
   | 'ogHunterThanks'
   | 'round34Announcement'
-  | 'lexigotchiBeta'
+  | 'lexigotchiLaunch'
   | 'done';
 
-type SeenKey = 'intro' | 'ogHunterThanks' | 'round34Announcement' | 'lexigotchiBeta';
+type SeenKey = 'intro' | 'ogHunterThanks' | 'round34Announcement' | 'lexigotchiLaunch';
 
 export default function OnboardingManager({
   fid,
@@ -90,8 +91,8 @@ export default function OnboardingManager({
           setStep('ogHunterThanks');
         } else if (data.wordEraActive && !data.hasSeenRound34Announcement) {
           setStep('round34Announcement');
-        } else if (!data.hasSeenLexigotchiBeta) {
-          setStep('lexigotchiBeta');
+        } else if (!data.hasSeenLexigotchiLaunch) {
+          setStep('lexigotchiLaunch');
         } else {
           setStep('done');
         }
@@ -158,15 +159,15 @@ export default function OnboardingManager({
   }, [markSeen]);
 
   // The Lexigotchi popup counts as seen once it shows, not when it closes:
-  // the DM button takes the player out of the app, and "only once" should
+  // the play button takes the player out of the app, and "only once" should
   // hold even if they never come back to dismiss it.
   useEffect(() => {
-    if (step === 'lexigotchiBeta') {
-      markSeen('lexigotchiBeta');
+    if (step === 'lexigotchiLaunch') {
+      markSeen('lexigotchiLaunch');
     }
   }, [step, markSeen]);
 
-  const handleLexigotchiBetaDismiss = useCallback(() => {
+  const handleLexigotchiLaunchDismiss = useCallback(() => {
     setStep('done');
   }, []);
 
@@ -203,10 +204,10 @@ export default function OnboardingManager({
         />
       )}
 
-      {step === 'lexigotchiBeta' && (
-        <LexigotchiBetaModal
+      {step === 'lexigotchiLaunch' && (
+        <LexigotchiLaunchModal
           fid={fid}
-          onDismiss={handleLexigotchiBetaDismiss}
+          onDismiss={handleLexigotchiLaunchDismiss}
         />
       )}
     </>

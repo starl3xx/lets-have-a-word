@@ -6,7 +6,8 @@
  *
  * Request body:
  * - fid: number
- * - key: 'intro' | 'ogHunterThanks' | 'round34Announcement' | 'lexigotchiBeta'
+ * - key: 'intro' | 'ogHunterThanks' | 'round34Announcement' | 'lexigotchiBeta' | 'lexigotchiLaunch'
+ *   ('lexigotchiBeta' is retired; it is still accepted from a cached older bundle)
  *
  * Used by OnboardingManager after user dismisses or completes a modal.
  */
@@ -16,13 +17,19 @@ import { db } from '../../../src/db';
 import { users } from '../../../src/db/schema';
 import { eq } from 'drizzle-orm';
 
-type OnboardingKey = 'intro' | 'ogHunterThanks' | 'round34Announcement' | 'lexigotchiBeta';
+type OnboardingKey =
+  | 'intro'
+  | 'ogHunterThanks'
+  | 'round34Announcement'
+  | 'lexigotchiBeta'
+  | 'lexigotchiLaunch';
 
 const ONBOARDING_KEYS: readonly OnboardingKey[] = [
   'intro',
   'ogHunterThanks',
   'round34Announcement',
   'lexigotchiBeta',
+  'lexigotchiLaunch',
 ];
 
 interface MarkSeenRequest {
@@ -57,6 +64,7 @@ export default async function handler(
       ogHunterThanks: { hasSeenOgHunterThanks: true },
       round34Announcement: { hasSeenRound34Announcement: true },
       lexigotchiBeta: { hasSeenLexigotchiBeta: true },
+      lexigotchiLaunch: { hasSeenLexigotchiLaunch: true },
     };
     const columnUpdate = columnMap[key];
 
