@@ -15,6 +15,7 @@
  * - SLANG_ALLOWLIST: Acceptable slang/informal words
  * - ROUND_36_ADDITIONS: Ordinary vocabulary added from round 36
  * - ROUND_41_ADDITIONS: Words added from round 41 (the 2026-11-28 cleanup)
+ * - ROUND_42_ADDITIONS: Words added from round 42
  * - BANNED_GUESSES: Words that should never be valid (blacklist)
  *
  * Secret word selection: Uses WORDS only
@@ -4565,7 +4566,19 @@ export const ROUND_41_ADDITIONS: string[] = [
 ];
 
 /**
- * MASTER WORD LIST (round 41 onward)
+ * Words added for round 42 and onward.
+ *
+ * Kept as its own array, as ROUND_36_ADDITIONS and ROUND_41_ADDITIONS are,
+ * so that what was added, and from which round it counts, stays readable.
+ *
+ * Total: 1 word
+ */
+export const ROUND_42_ADDITIONS: string[] = [
+  "PAXOS",
+];
+
+/**
+ * MASTER WORD LIST (round 42 onward)
  *
  * This is the SINGLE source of truth for the game.
  * - Secret words are selected from this list
@@ -4576,9 +4589,10 @@ export const ROUND_41_ADDITIONS: string[] = [
  * Rounds 1-40 played without the round-41 cleanup (4584 words). The cleanup
  * removed 509 words (66 of them now in BANNED_GUESSES) and added 304
  * (ROUND_41_ADDITIONS, and 11 in SLANG_ALLOWLIST).
+ * Rounds 1-41 played without ROUND_42_ADDITIONS (4379 words).
  *
  * Derived from category arrays, filtered by BANNED_GUESSES.
- * Total: 4379 words
+ * Total: 4380 words
  */
 export const WORDS: string[] = [
   ...CORE_COMMON,
@@ -4588,4 +4602,5 @@ export const WORDS: string[] = [
   ...SLANG_ALLOWLIST,
   ...ROUND_36_ADDITIONS,
   ...ROUND_41_ADDITIONS,
+  ...ROUND_42_ADDITIONS,
 ].filter(w => !BANNED_GUESSES.includes(w)).sort();

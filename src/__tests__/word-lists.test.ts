@@ -15,6 +15,7 @@ import {
   SLANG_ALLOWLIST,
   ROUND_36_ADDITIONS,
   ROUND_41_ADDITIONS,
+  ROUND_42_ADDITIONS,
   BANNED_GUESSES,
 } from '../data/guess_words_clean';
 
@@ -155,7 +156,7 @@ describe('round 41 word list removals', () => {
   });
 
   it('deletes removed words from the category arrays, so the ban is not all that keeps them out', () => {
-    const arrays = { CORE_COMMON, BIG_PLACES, COMMON_NAMES, MORPHOLOGICAL, SLANG_ALLOWLIST, ROUND_36_ADDITIONS, ROUND_41_ADDITIONS };
+    const arrays = { CORE_COMMON, BIG_PLACES, COMMON_NAMES, MORPHOLOGICAL, SLANG_ALLOWLIST, ROUND_36_ADDITIONS, ROUND_41_ADDITIONS, ROUND_42_ADDITIONS };
     for (const [name, list] of Object.entries(arrays)) {
       const left = [...REMOVED_AND_BANNED, ...REMOVED_NOT_BANNED].filter(w => list.includes(w));
       expect(left, `removed words still in ${name}: ${left.join(', ')}`).toEqual([]);
@@ -167,9 +168,37 @@ describe('round 41 word list removals', () => {
     expect(playable, `removed words still playable: ${playable.join(', ')}`).toEqual([]);
   });
 
-  it('makes WORDS the canonical 4,379: 4,584 - 509 + 304', () => {
-    expect(WORDS).toHaveLength(4379);
-    expect(getGuessWords()).toHaveLength(4379);
-    expect(new Set(WORDS).size).toBe(4379);
+});
+
+/**
+ * The words added for round 42.
+ *
+ * Rounds 1-41 played without them. From round 42 they are valid guesses and
+ * possible answers.
+ */
+describe('round 42 word list additions', () => {
+  it('adds PAXOS, and only PAXOS', () => {
+    expect(ROUND_42_ADDITIONS).toEqual(['PAXOS']);
+  });
+
+  it('adds no word that an earlier array already holds', () => {
+    const earlier = [
+      ...CORE_COMMON, ...BIG_PLACES, ...COMMON_NAMES, ...MORPHOLOGICAL,
+      ...SLANG_ALLOWLIST, ...ROUND_36_ADDITIONS, ...ROUND_41_ADDITIONS,
+    ];
+    expect(ROUND_42_ADDITIONS.filter(w => earlier.includes(w))).toEqual([]);
+    expect(ROUND_42_ADDITIONS.filter(w => BANNED_GUESSES.includes(w))).toEqual([]);
+  });
+
+  it('makes every addition a valid guess and a possible answer', () => {
+    const missing = ROUND_42_ADDITIONS.filter(w => !isValidGuess(w) || !isValidAnswer(w));
+    expect(missing, `additions not playable: ${missing.join(', ')}`).toEqual([]);
+    expect(WORDS).toContain('PAXOS');
+  });
+
+  it('makes WORDS the canonical 4,380: 4,379 + 1', () => {
+    expect(WORDS).toHaveLength(4380);
+    expect(getGuessWords()).toHaveLength(4380);
+    expect(new Set(WORDS).size).toBe(4380);
   });
 });

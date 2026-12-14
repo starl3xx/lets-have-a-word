@@ -43,7 +43,7 @@ import {
 // $WORD at 2.56e-7 USD → priceE18 = 2.56e11. $40 of tokens = 156.25M tokens.
 const PRICE_E18 = '256000000000';
 const POOL_40_USD_WEI = '156250000000000000000000000';
-const DICT = 4379;
+const DICT = 4380;
 
 function wordRound(overrides: Record<string, string | null> = {}) {
   return {
@@ -110,7 +110,7 @@ describe('getSuperguessQuote', () => {
       900,
       DICT
     );
-    // 4379 - 900 = 3479 remaining → tier_1.
+    // 4380 - 900 = 3480 remaining → tier_1.
     expect(quote).toEqual({ id: 'tier_1', usdPrice: 20 });
   });
 
