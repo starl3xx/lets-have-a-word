@@ -4571,9 +4571,11 @@ export const ROUND_41_ADDITIONS: string[] = [
  * Kept as its own array, as ROUND_36_ADDITIONS and ROUND_41_ADDITIONS are,
  * so that what was added, and from which round it counts, stays readable.
  *
- * Total: 1 word
+ * Total: 3 words
  */
 export const ROUND_42_ADDITIONS: string[] = [
+  "DEYSI",
+  "MELLO",
   "PAXOS",
 ];
 
@@ -4592,7 +4594,7 @@ export const ROUND_42_ADDITIONS: string[] = [
  * Rounds 1-41 played without ROUND_42_ADDITIONS (4379 words).
  *
  * Derived from category arrays, filtered by BANNED_GUESSES.
- * Total: 4380 words
+ * Total: 4382 words
  */
 export const WORDS: string[] = [
   ...CORE_COMMON,

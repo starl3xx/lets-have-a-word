@@ -84,7 +84,7 @@ Guess packs are still bought with **ETH** — only the prize changed. Each round
 
 ### Word Validation
 - Must be exactly **5 letters**
-- Must be in the **WORDS** dictionary (4,380 curated words)
+- Must be in the **WORDS** dictionary (4,382 curated words)
 - Unified list: same words for guessing and answers (Milestone 7.1)
 - Cannot guess the same word twice in a round
 - Case-insensitive (BRAIN = brain = BrAiN)
@@ -92,7 +92,7 @@ Guess packs are still bought with **ETH** — only the prize changed. Each round
 
 ### Per-User Per-Day Random Wheel Start Position
 
-The word wheel displays all 4,380 possible guess words. To provide variety and prevent pattern recognition, each user sees a different starting position in the wheel.
+The word wheel displays all 4,382 possible guess words. To provide variety and prevent pattern recognition, each user sees a different starting position in the wheel.
 
 **Production Behavior:**
 - Random starting index generated **once per day** at 11:00 UTC per user
@@ -199,7 +199,7 @@ lets-have-a-word/
 │   │   └── simulation-engine/
 │   │       └── index.ts             # Adversarial simulations
 │   ├── data/
-│   │   ├── guess_words_clean.ts     # 4,380 unified word list (UPPERCASE)
+│   │   ├── guess_words_clean.ts     # 4,382 unified word list (UPPERCASE)
 │   │   ├── seed-words.ts            # Deprecated (no longer used)
 │   │   └── test-word-lists.ts       # Dev mode word lists
 │   ├── db/
@@ -278,7 +278,7 @@ type InputState =
 ### Wheel Component (`components/Wheel.tsx`)
 
 **Features (Milestone 4.11 - Virtualized, 6.4 - Performance Tuned):**
-- **Alphabetical Display**: All 4,380 words sorted A-Z
+- **Alphabetical Display**: All 4,382 words sorted A-Z
 - **Virtual Scrolling**: Renders only ~100 visible words (99% DOM reduction)
 - **Fast Rotation**: 200ms CSS transitions with capped scroll animation (100-250ms)
 - **Auto-Scrolling**: Jumps to alphabetical position as you type
@@ -888,21 +888,21 @@ haptics.wrongGuess()      // Subtle feedback
 
 ### Unified Word List (Milestone 7.1)
 
-#### WORDS (4,380 words)
+#### WORDS (4,382 words)
 Single curated word list for both guessing and answers.
 - **File**: `/src/data/guess_words_clean.ts`
 - **Format**: UPPERCASE array, derived from category arrays
-- **Categories**: CORE_COMMON (3,455), BIG_PLACES (19), COMMON_NAMES (31), MORPHOLOGICAL (391), SLANG_ALLOWLIST (47), ROUND_36_ADDITIONS (146), ROUND_41_ADDITIONS (293), ROUND_42_ADDITIONS (1)
+- **Categories**: CORE_COMMON (3,455), BIG_PLACES (19), COMMON_NAMES (31), MORPHOLOGICAL (391), SLANG_ALLOWLIST (47), ROUND_36_ADDITIONS (146), ROUND_41_ADDITIONS (293), ROUND_42_ADDITIONS (3)
 - **Filtering**: BANNED_GUESSES (82 words) excluded automatically
 - **Usage**: Secret word selection, guess validation, wheel display
 - **Shared with Lexigotchi**: the same list is the Dictionary in [Lexigotchi](https://lexigotchi.fun), starl3xx’s other word game. Lexigotchi copies `guess_words_clean.ts` byte for byte, so a change here reaches its Dictionary when it copies the file again. Keep LHAW-only code out of the file.
-- **Rounds**: rounds 1-35 played with 4,438 words and rounds 36-40 with 4,584. The round-41 cleanup removed 509 words (66 of them moved to BANNED_GUESSES) and added 304 (`ROUND_41_ADDITIONS`, and 11 in SLANG_ALLOWLIST). Round 40 was live when it landed, so it kept its own list through a temporary round gate, deleted once round 41 was underway. Round 41 played with 4,379 words; PAXOS (`ROUND_42_ADDITIONS`) joins from round 42.
+- **Rounds**: rounds 1-35 played with 4,438 words and rounds 36-40 with 4,584. The round-41 cleanup removed 509 words (66 of them moved to BANNED_GUESSES) and added 304 (`ROUND_41_ADDITIONS`, and 11 in SLANG_ALLOWLIST). Round 40 was live when it landed, so it kept its own list through a temporary round gate, deleted once round 41 was underway. Round 41 played with 4,379 words; DEYSI, MELLO, and PAXOS (`ROUND_42_ADDITIONS`) join from round 42.
 
 #### Architecture (Milestone 7.1)
 - **Single Source of Truth**: One list for all game operations
 - **No Separate Answer List**: Any word can be an answer (fair gameplay)
 - **Performance**: Uses `Set` for O(1) lookup instead of `includes()`
-- **Wheel**: Displays all 4,380 words using virtualization
+- **Wheel**: Displays all 4,382 words using virtualization
 
 ### Validation Flow (Milestone 7.1)
 ```typescript
@@ -1360,7 +1360,7 @@ Four sites deliberately carry **no** suffix, all plain ETH transfers where
 - Real layout gap for input boxes
 
 ### Milestone 4.11: Final Word List Integration & Virtualization
-- **Unified Word List**: WORDS (4,380 curated words)
+- **Unified Word List**: WORDS (4,382 curated words)
 - **UPPERCASE Normalization**: All words stored and validated in UPPERCASE
 - **Deprecated SEED_WORDS**: No longer used in game logic
 - **Virtual Scrolling**: Renders ~100 visible words (99.5% DOM reduction)
@@ -1602,7 +1602,7 @@ Four sites deliberately carry **no** suffix, all plain ETH transfers where
 #### Performance Metrics
 - Input boxes re-render only affected slot (not all 5)
 - Wheel animation capped at 100-250ms regardless of distance
-- Virtual scrolling renders ~100 words instead of all 4,380
+- Virtual scrolling renders ~100 words instead of all 4,382
 - Binary search O(log n) for alphabetical positioning
 
 #### Environment Variables
@@ -2372,7 +2372,7 @@ const fid = verifyResult.sub; // Verified FID from JWT
 - **Goal**: Integrate $WORD token rewards and penalties into round gameplay, with onchain commitment and verification via the WordManager contract (upgraded to V3 with Synthetix streaming staking)
 
 #### Bonus Words
-Each round includes **10 hidden bonus words** drawn from the full 4,380-word dictionary. These aren't the secret answer — they're side-quest discoveries that reward explorers.
+Each round includes **10 hidden bonus words** drawn from the full 4,382-word dictionary. These aren't the secret answer — they're side-quest discoveries that reward explorers.
 
 - Each bonus word is worth **$1.50 of $WORD**, oracle-priced at the moment of the find and transferred directly to the finder's wallet. Rounds 1-33 paid a flat 5M
 - Detected automatically during guess submission — no special action required

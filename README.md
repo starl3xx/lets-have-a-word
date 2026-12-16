@@ -44,7 +44,7 @@ One secret word. One winner. Provably fair.
 - **$WORD tokenomics** — hold tokens for bonus guesses, find hidden bonus/burn words each round, stake for yield
 - **XP tiers** — earn XP from gameplay, unlock staking multipliers (1.0x → 1.6x)
 - **Farcaster-native** — mini app with Quick Auth, push notifications, and social sharing
-- **One Dictionary with Lexigotchi**: the 4,380 words are also the Dictionary in [Lexigotchi](https://lexigotchi.fun), starl3xx’s other word game
+- **One Dictionary with Lexigotchi**: the 4,382 words are also the Dictionary in [Lexigotchi](https://lexigotchi.fun), starl3xx’s other word game
 - **Open admin** — full analytics dashboard, fairness monitoring, adversarial simulations, kill switch
 
 ---
@@ -141,7 +141,7 @@ src/
 │   ├── xp.ts              # XP event system
 │   └── appErrors.ts       # 40+ unified error codes
 ├── db/schema.ts           # Drizzle schema (all tables)
-├── data/guess_words_clean.ts  # 4,380 curated words (also Lexigotchi’s Dictionary)
+├── data/guess_words_clean.ts  # 4,382 curated words (also Lexigotchi’s Dictionary)
 └── services/              # Fairness monitor & simulation engine
 
 components/                # React UI components
@@ -215,10 +215,10 @@ NEXT_PUBLIC_PRELAUNCH_MODE=1      # Routes all traffic to /splash
 
 ### 2026-12-14 (during Round 41)
 
-- **PAXOS joins the word list from round 42**: the list goes from 4,379 to **4,380** words. PAXOS is a valid guess and a possible answer, bonus word, or burn word in new rounds. It is in its own array, `ROUND_42_ADDITIONS`, so the round it counts from stays readable.
+- **DEYSI, MELLO, and PAXOS join the word list from round 42**: the list goes from 4,379 to **4,382** words. Each is a valid guess and a possible answer, bonus word, or burn word in new rounds. They are in their own array, `ROUND_42_ADDITIONS`, so the round they count from stays readable.
 - **No round gate**: round 41’s answer, bonus words, and burn words were committed from the 4,379-word list, so this change merges between rounds 41 and 42, when no guess can be made. A merge during a live round would need a temporary gate, as #338 had.
-- **Every stated count says 4,380**: the in-app FAQ, `FAQ.md`, `docs/GITBOOK.md`, `docs/GAME_DOCUMENTATION.md`, this README, and `CLAUDE.md`. Lexigotchi copies the file again to add PAXOS to its Dictionary.
-- **Tests**: new tests check that `ROUND_42_ADDITIONS` holds PAXOS alone, that it was not already in the list, and that it is a valid guess and answer. `WORDS` is pinned at 4,380, and three test fixtures that stood in for the list size move from 4,379 to 4,380.
+- **Every stated count says 4,382**: the in-app FAQ, `FAQ.md`, `docs/GITBOOK.md`, `docs/GAME_DOCUMENTATION.md`, this README, and `CLAUDE.md`. Lexigotchi copies the file again to add the three words to its Dictionary.
+- **Tests**: new tests check that `ROUND_42_ADDITIONS` holds exactly DEYSI, MELLO, and PAXOS, that none was already in the list, and that each is a valid guess and answer. `WORDS` is pinned at 4,382, and three test fixtures that stood in for the list size move from 4,379 to 4,382.
 
 ### 2026-12-09 (during Round 41)
 
@@ -1923,7 +1923,7 @@ Real-time ETH to USD conversion for the jackpot display using CoinGecko's free A
 Finalized integration of canonical word lists (later unified in Milestone 7.1):
 
 - **Unified Word List** (updated in 7.1)
-  - **WORDS**: 4,380 curated words (single list for guessing and answers)
+  - **WORDS**: 4,382 curated words (single list for guessing and answers)
   - Located in `src/data/guess_words_clean.ts`
   - Categories: CORE_COMMON, BIG_PLACES, COMMON_NAMES, MORPHOLOGICAL, SLANG_ALLOWLIST, ROUND_36_ADDITIONS, ROUND_41_ADDITIONS, ROUND_42_ADDITIONS
   - BANNED_GUESSES excluded automatically

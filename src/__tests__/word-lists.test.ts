@@ -177,8 +177,8 @@ describe('round 41 word list removals', () => {
  * possible answers.
  */
 describe('round 42 word list additions', () => {
-  it('adds PAXOS, and only PAXOS', () => {
-    expect(ROUND_42_ADDITIONS).toEqual(['PAXOS']);
+  it('adds DEYSI, MELLO, and PAXOS, and only those', () => {
+    expect(ROUND_42_ADDITIONS).toEqual(['DEYSI', 'MELLO', 'PAXOS']);
   });
 
   it('adds no word that an earlier array already holds', () => {
@@ -193,12 +193,12 @@ describe('round 42 word list additions', () => {
   it('makes every addition a valid guess and a possible answer', () => {
     const missing = ROUND_42_ADDITIONS.filter(w => !isValidGuess(w) || !isValidAnswer(w));
     expect(missing, `additions not playable: ${missing.join(', ')}`).toEqual([]);
-    expect(WORDS).toContain('PAXOS');
+    for (const w of ['DEYSI', 'MELLO', 'PAXOS']) expect(WORDS).toContain(w);
   });
 
-  it('makes WORDS the canonical 4,380: 4,379 + 1', () => {
-    expect(WORDS).toHaveLength(4380);
-    expect(getGuessWords()).toHaveLength(4380);
-    expect(new Set(WORDS).size).toBe(4380);
+  it('makes WORDS the canonical 4,382: 4,379 + 3', () => {
+    expect(WORDS).toHaveLength(4382);
+    expect(getGuessWords()).toHaveLength(4382);
+    expect(new Set(WORDS).size).toBe(4382);
   });
 });
