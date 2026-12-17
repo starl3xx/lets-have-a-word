@@ -71,3 +71,51 @@ describe('flag reads accept the SDK boolean shape', () => {
     expect(state.enabled).toBe(true);
   });
 });
+
+/**
+ * New rounds fail CLOSED on an unreadable pause flag. Dead day can hold the
+ * game for days while the auto-start cron asks every 5 minutes; the gameplay
+ * reads above answer "off" on a Redis error, so one failed read used to start
+ * the round dead day was holding (2026-12-17, round 42 held for a launch).
+ */
+describe('shouldBlockNewRoundCreation fails closed', () => {
+  async function loadGuard(client: { get: typeof redisGet } | null = { get: redisGet }) {
+    vi.resetModules();
+    vi.doMock('../lib/redis', () => ({
+      getRedisClient: () => client,
+      CACHE_PREFIX: 'lhaw:',
+    }));
+    return import('../lib/operational-guard');
+  }
+
+  it('both flags off: a new round may start', async () => {
+    const guard = await loadGuard();
+    redisGet.mockResolvedValue(null);
+    expect(await guard.shouldBlockNewRoundCreation()).toBe(false);
+  });
+
+  it('dead day on: blocked', async () => {
+    const guard = await loadGuard();
+    redisGet.mockImplementation(async (key: string) => (key.endsWith('dead_day:enabled') ? true : null));
+    expect(await guard.shouldBlockNewRoundCreation()).toBe(true);
+  });
+
+  it('kill switch on: blocked', async () => {
+    const guard = await loadGuard();
+    redisGet.mockImplementation(async (key: string) => (key.endsWith('kill_switch:enabled') ? true : null));
+    expect(await guard.shouldBlockNewRoundCreation()).toBe(true);
+  });
+
+  it('a flag read that throws: blocked, while the gameplay read still says off', async () => {
+    const guard = await loadGuard();
+    redisGet.mockRejectedValue(new Error('upstash timeout'));
+    expect(await guard.shouldBlockNewRoundCreation()).toBe(true);
+    const ops = await import('../lib/operational');
+    expect(await ops.isDeadDayEnabled()).toBe(false);
+  });
+
+  it('no Redis client (dev, tests): nothing can be paused', async () => {
+    const guard = await loadGuard(null);
+    expect(await guard.shouldBlockNewRoundCreation()).toBe(false);
+  });
+});
