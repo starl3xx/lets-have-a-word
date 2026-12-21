@@ -137,6 +137,32 @@ export async function isDeadDayEnabled(): Promise<boolean> {
 }
 
 /**
+ * May a NEW round start? False only when both pause flags were read and both
+ * are off. Unlike isKillSwitchEnabled and isDeadDayEnabled, which answer
+ * "off" when Redis errors so that a live round keeps playing, this fails
+ * CLOSED: a flag nobody can read holds the next round. Dead day can hold the
+ * game for days, and the auto-start cron asks every 5 minutes, so a single
+ * failed read would otherwise start the round dead day was holding. The cron
+ * simply asks again on its next run. With no Redis client at all (local dev,
+ * tests) nothing can be paused, so new rounds may start.
+ */
+export async function isNewRoundCreationPaused(): Promise<boolean> {
+  const redis = getRedisClient();
+  if (!redis) return false;
+
+  try {
+    const [killSwitch, deadDay] = await Promise.all([
+      redis.get(REDIS_KEYS.killSwitchEnabled),
+      redis.get(REDIS_KEYS.deadDayEnabled),
+    ]);
+    return isFlagOn(killSwitch) || isFlagOn(deadDay);
+  } catch (error) {
+    console.error('[Ops] Pause flags unreadable; holding new rounds until they can be read:', error);
+    return true;
+  }
+}
+
+/**
  * Get kill switch state
  */
 export async function getKillSwitchState(): Promise<KillSwitchState> {
