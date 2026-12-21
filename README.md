@@ -213,7 +213,7 @@ NEXT_PUBLIC_PRELAUNCH_MODE=1      # Routes all traffic to /splash
 
 ## Changelog
 
-### 2026-12-17 (during Round 41)
+### 2026-12-21 (during Round 41)
 
 - **A pause flag that can’t be read now holds the next round**: dead day and the kill switch live in Redis, and their reads answer “off” when Redis errors, so a live round keeps playing through a blip. The same reads decided whether a new round may start, and the auto-start cron asks every 5 minutes, so one failed read during a multi-day dead day would have started the round it was holding. `shouldBlockNewRoundCreation` now reads both flags through `isNewRoundCreationPaused` (`src/lib/operational.ts`), which answers “paused” when a read fails, and the cron asks again on its next run. Gameplay still fails open. With no Redis client at all (local dev, tests), nothing can be paused, as before. The admin Start Round button skips this check, as before.
 
