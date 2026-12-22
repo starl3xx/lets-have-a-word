@@ -256,7 +256,7 @@ If you can't play and you're a real human, the most common cause is a brand-new 
 
 ## How many possible words are there?
 
-Let's Have A Word uses a custom list of **4,379** five-letter words.
+Let's Have A Word uses a custom list of **4,382** five-letter words.
 
 The same list is the Dictionary in [Lexigotchi](https://lexigotchi.fun), starl3xx’s other word game, so every word you can guess here is a word there too.
 
