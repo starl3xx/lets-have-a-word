@@ -220,6 +220,10 @@ NEXT_PUBLIC_PRELAUNCH_MODE=1      # Routes all traffic to /splash
 - **Every stated count says 4,382**: the in-app FAQ, `FAQ.md`, `docs/GITBOOK.md`, `docs/GAME_DOCUMENTATION.md`, this README, and `CLAUDE.md`. Lexigotchi copies the file again to add the three words to its Dictionary.
 - **Tests**: new tests check that `ROUND_42_ADDITIONS` holds exactly DEYSI, MELLO, and PAXOS, that none was already in the list, and that each is a valid guess and answer. `WORDS` is pinned at 4,382, and three test fixtures that stood in for the list size move from 4,379 to 4,382.
 
+### 2026-12-21 (during Round 41)
+
+- **A pause flag that can’t be read now holds the next round**: dead day and the kill switch live in Redis, and their reads answer “off” when Redis errors, so a live round keeps playing through a blip. The same reads decided whether a new round may start, and the auto-start cron asks every 5 minutes, so one failed read during a multi-day dead day would have started the round it was holding. `shouldBlockNewRoundCreation` now reads both flags through `isNewRoundCreationPaused` (`src/lib/operational.ts`), which answers “paused” when a read fails, and the cron asks again on its next run. Gameplay still fails open. With no Redis client at all (local dev, tests), nothing can be paused, as before. The admin Start Round button skips this check, as before.
+
 ### 2026-12-09 (during Round 41)
 
 - **The Lexigotchi popup now announces the launch**: Lexigotchi opens on Base mainnet on Tuesday, December 22, and a beta tester who finishes its 7 checklist steps by December 21 gets the gift-only Holidays 2026 card face free at launch (never sold in its Shop). The popup says both, under the same “HEyOO” art, and its one button, “Play the beta”, opens `lexigotchi.fun/play`. Inside a Farcaster host it opens as a mini app through `sdk.actions.openMiniApp`, when the host lists that capability; otherwise through `openUrl`. `ExternalLink` gains a `miniApp` option for this. The beta-tester popup of 2026-11-25 and its “DM starl3xx” button are gone.

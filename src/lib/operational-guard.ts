@@ -10,6 +10,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import {
   isKillSwitchEnabled,
+  isNewRoundCreationPaused,
   getGameOperationalStatus,
   getKillSwitchState,
   OPERATIONAL_ERROR_CODES,
@@ -86,18 +87,15 @@ export async function checkGameplayGuard(): Promise<GuardResult> {
 /**
  * Check if new round creation should be blocked
  *
- * Used by round resolution logic to determine if a new round should be created.
- * Returns true if new round creation should be blocked.
+ * Used by the auto-start cron and ensureActiveRound to decide whether a new
+ * round may be created. Returns true if:
+ * - the kill switch is active, or
+ * - dead day is enabled (the current round can finish, but no new round), or
+ * - either flag could not be read (fails closed; see isNewRoundCreationPaused).
+ * The admin Start Round button calls createRound directly and skips this.
  */
 export async function shouldBlockNewRoundCreation(): Promise<boolean> {
-  const status = await getGameOperationalStatus();
-
-  // Block new round if:
-  // - Kill switch is active (obviously)
-  // - Dead day is enabled (current round can finish, but no new round)
-  return status === 'KILL_SWITCH_ACTIVE' ||
-         status === 'DEAD_DAY_ACTIVE' ||
-         status === 'PAUSED_BETWEEN_ROUNDS';
+  return isNewRoundCreationPaused();
 }
 
 /**
