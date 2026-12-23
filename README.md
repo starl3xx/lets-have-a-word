@@ -213,6 +213,11 @@ NEXT_PUBLIC_PRELAUNCH_MODE=1      # Routes all traffic to /splash
 
 ## Changelog
 
+### 2026-12-22 (during Round 41)
+
+- **The Lexigotchi popup now says the game is live**: Lexigotchi opened on Base on December 22. The launch popup (“Play the beta”) stopped by itself at Lexigotchi’s beta snapshot on December 21, and players have seen nothing since. The new popup keeps the “HEyOO” art and says that the words you guess here, you can own there, and that a Farcaster account starts with a free pack of 5 letters plus 10 free daily letters. Its one button, “Play Lexigotchi”, opens `lexigotchi.fun/play` as before
+- **Every returning player sees it once, including those who saw the earlier popups**: its own flag, `users.has_seen_lexigotchi_live` (migration 0036), under the same rules: last `OnboardingManager` step, never chained after another one, marked when it shows. `/api/onboarding/status` stops offering it on February 1, 2027, and answers `hasSeenLexigotchiLaunch: true` for everyone, so a cached older bundle never offers the beta. **Apply migration 0036 before this deploys**
+
 ### 2026-12-21 (during Round 41)
 
 - **A pause flag that can’t be read now holds the next round**: dead day and the kill switch live in Redis, and their reads answer “off” when Redis errors, so a live round keeps playing through a blip. The same reads decided whether a new round may start, and the auto-start cron asks every 5 minutes, so one failed read during a multi-day dead day would have started the round it was holding. `shouldBlockNewRoundCreation` now reads both flags through `isNewRoundCreationPaused` (`src/lib/operational.ts`), which answers “paused” when a read fails, and the cron asks again on its next run. Gameplay still fails open. With no Redis client at all (local dev, tests), nothing can be paused, as before. The admin Start Round button skips this check, as before.

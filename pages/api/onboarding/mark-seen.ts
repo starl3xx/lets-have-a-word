@@ -6,8 +6,10 @@
  *
  * Request body:
  * - fid: number
- * - key: 'intro' | 'ogHunterThanks' | 'round34Announcement' | 'lexigotchiBeta' | 'lexigotchiLaunch'
- *   ('lexigotchiBeta' is retired; it is still accepted from a cached older bundle)
+ * - key: 'intro' | 'ogHunterThanks' | 'round34Announcement'
+ *   | 'lexigotchiBeta' | 'lexigotchiLaunch' | 'lexigotchiLive'
+ *   ('lexigotchiBeta' and 'lexigotchiLaunch' are retired; they are still
+ *   accepted from a cached older bundle)
  *
  * Used by OnboardingManager after user dismisses or completes a modal.
  */
@@ -22,7 +24,8 @@ type OnboardingKey =
   | 'ogHunterThanks'
   | 'round34Announcement'
   | 'lexigotchiBeta'
-  | 'lexigotchiLaunch';
+  | 'lexigotchiLaunch'
+  | 'lexigotchiLive';
 
 const ONBOARDING_KEYS: readonly OnboardingKey[] = [
   'intro',
@@ -30,6 +33,7 @@ const ONBOARDING_KEYS: readonly OnboardingKey[] = [
   'round34Announcement',
   'lexigotchiBeta',
   'lexigotchiLaunch',
+  'lexigotchiLive',
 ];
 
 interface MarkSeenRequest {
@@ -65,6 +69,7 @@ export default async function handler(
       round34Announcement: { hasSeenRound34Announcement: true },
       lexigotchiBeta: { hasSeenLexigotchiBeta: true },
       lexigotchiLaunch: { hasSeenLexigotchiLaunch: true },
+      lexigotchiLive: { hasSeenLexigotchiLive: true },
     };
     const columnUpdate = columnMap[key];
 
