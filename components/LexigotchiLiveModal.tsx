@@ -1,23 +1,21 @@
 /**
- * LexigotchiLaunchModal Component
+ * LexigotchiLiveModal Component
  *
- * A one-time popup that tells players Lexigotchi, starl3xx’s new
- * letter-character game, opens on Base mainnet on December 22, and that
- * finishing its beta checklist by December 21 earns the gift-only Holidays 2026
- * card face. The one CTA opens the game: as a mini app inside a Farcaster host,
- * as a web page anywhere else.
+ * A one-time popup that tells players Lexigotchi, starl3xx’s other word game,
+ * is live on Base, and that it shares this game’s word list. The one CTA opens
+ * the game: as a mini app inside a Farcaster host, as a web page anywhere else.
  *
- * It replaces the beta-tester popup of 2026-11-25 (“DM starl3xx”), with a flag
- * of its own so that players who saw that one see this one too.
+ * It replaces the launch popup of 2026-12-09 (“Play the beta”), with a flag of
+ * its own so that players who saw that one see this one too.
  *
- * Shown once per PLAYER: OnboardingManager marks `has_seen_lexigotchi_launch`
+ * Shown once per PLAYER: OnboardingManager marks `has_seen_lexigotchi_live`
  * the moment this renders, and offers it only to returning players with no
  * other onboarding step pending (see OnboardingManager). /api/onboarding/status
- * stops offering it after Lexigotchi’s beta snapshot (src/lib/lexigotchi.ts).
+ * stops offering it on 2027-02-01 (src/lib/lexigotchi.ts).
  *
- * Born with an expiry: once the snapshot has passed, delete this file, its step
- * in OnboardingManager, and `hasSeenLexigotchiLaunch` from
- * /api/onboarding/status. Keep the column, as with has_seen_lexigotchi_beta.
+ * Born with an expiry: after that date, delete this file, its step in
+ * OnboardingManager, and `hasSeenLexigotchiLive` from /api/onboarding/status.
+ * Keep the column, as with has_seen_lexigotchi_launch.
  */
 import { useEffect } from 'react';
 import ExternalLink from './ExternalLink';
@@ -27,7 +25,7 @@ import { LEXIGOTCHI_PLAY_URL } from '../src/lib/lexigotchi';
 /** The header art’s own paper color, so the picture reads full-bleed. */
 const HEADER_BG = '#FBF4E3';
 
-interface LexigotchiLaunchModalProps {
+interface LexigotchiLiveModalProps {
   onDismiss: () => void;
   fid?: number;
 }
@@ -40,9 +38,9 @@ function logEvent(eventType: string, fid?: number) {
   }).catch(() => {});
 }
 
-export default function LexigotchiLaunchModal({ onDismiss, fid }: LexigotchiLaunchModalProps) {
+export default function LexigotchiLiveModal({ onDismiss, fid }: LexigotchiLiveModalProps) {
   useEffect(() => {
-    logEvent('lexigotchi_launch_viewed', fid);
+    logEvent('lexigotchi_live_viewed', fid);
   }, [fid]);
 
   const handleDismiss = () => {
@@ -52,7 +50,7 @@ export default function LexigotchiLaunchModal({ onDismiss, fid }: LexigotchiLaun
 
   // Close on the next tick, so the link opens before the anchor unmounts.
   const handlePlay = () => {
-    logEvent('lexigotchi_launch_play_clicked', fid);
+    logEvent('lexigotchi_live_play_clicked', fid);
     triggerHaptic('success');
     setTimeout(onDismiss, 0);
   };
@@ -65,7 +63,7 @@ export default function LexigotchiLaunchModal({ onDismiss, fid }: LexigotchiLaun
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="lexigotchi-launch-title"
+        aria-labelledby="lexigotchi-live-title"
         className="bg-white rounded-card shadow-modal max-w-md w-full max-h-[85vh] overflow-y-auto overscroll-contain"
         onClick={(e) => e.stopPropagation()}
       >
@@ -80,17 +78,16 @@ export default function LexigotchiLaunchModal({ onDismiss, fid }: LexigotchiLaun
         </div>
 
         <div className="p-6 space-y-4 text-center">
-          <h2 id="lexigotchi-launch-title" className="text-xl font-bold text-gray-900 text-balance">
-            Lexigotchi launches December&nbsp;22
+          <h2 id="lexigotchi-live-title" className="text-xl font-bold text-gray-900 text-balance">
+            Lexigotchi is live
           </h2>
           <p className="text-gray-700 text-balance">
-            A new word game from starl3xx, opening on Base. Collect letter characters, roll them
-            from lowercase to UPPERCASE, and claim words that are yours alone.
+            The other word game from starl3xx is open on Base. Collect living letters, raise them,
+            and spell words nobody else can own.
           </p>
           <p className="text-gray-700 text-balance">
-            Play the beta now. Finish 7 quick steps by December&nbsp;21, and the limited
-            Holidays&nbsp;2026 card face is yours free at launch. It’s gift-only, never sold in the
-            Shop.
+            The words you guess here, you can own there. Your Farcaster account gets a free pack
+            of 5&nbsp;letters, plus 10&nbsp;free daily letters.
           </p>
 
           <div className="space-y-2 pt-1">
@@ -100,7 +97,7 @@ export default function LexigotchiLaunchModal({ onDismiss, fid }: LexigotchiLaun
               onClick={handlePlay}
               className="btn-primary-lg w-full block"
             >
-              Play the beta
+              Play Lexigotchi
             </ExternalLink>
             <button onClick={handleDismiss} className="btn-ghost w-full">
               Maybe later

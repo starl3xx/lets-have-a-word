@@ -1,25 +1,18 @@
 /**
- * Lexigotchi, starl3xx’s other word game: the facts the launch popup and
- * /api/onboarding/status share, so the copy and the cutoff have one clock.
- *
- * Every date here is Lexigotchi’s, copied from its `src/lib/betaCampaign.ts`
- * (PR #597): Base mainnet opens Tuesday, December 22, 2026, and a beta tester
- * who finishes the 7-step checklist before the snapshot at December 21, 2026,
- * 23:59:59 UTC gets the gift-only Holidays 2026 card face on mainnet.
+ * Lexigotchi, starl3xx’s other word game: the facts the “Lexigotchi is live”
+ * popup and /api/onboarding/status share, so they have one clock.
  */
 
 /** The game itself. Also the `homeUrl` in lexigotchi.fun’s Farcaster manifest. */
 export const LEXIGOTCHI_PLAY_URL = 'https://lexigotchi.fun/play';
 
-/** Lexigotchi’s beta snapshot (`BETA_SNAPSHOT_ISO` there). */
-export const LEXIGOTCHI_BETA_SNAPSHOT_ISO = '2026-12-21T23:59:59Z';
-export const LEXIGOTCHI_BETA_SNAPSHOT_MS = Date.parse(LEXIGOTCHI_BETA_SNAPSHOT_ISO);
-
 /**
- * Whether the launch popup’s offer still holds. After the snapshot it would
- * tell a player to finish steps by a day that has passed, so the popup is
- * no longer offered at all.
+ * When the popup stops being news. Lexigotchi opened on Base on December 22,
+ * 2026 (CST); after January 31, 2027 a returning player is no longer told.
  */
-export function isLexigotchiLaunchOfferOpen(now: number = Date.now()): boolean {
-  return now < LEXIGOTCHI_BETA_SNAPSHOT_MS;
+export const LEXIGOTCHI_LIVE_NEWS_ENDS_MS = Date.parse('2027-02-01T00:00:00Z');
+
+/** Whether the “Lexigotchi is live” popup is still offered. */
+export function isLexigotchiLiveNewsOpen(now: number = Date.now()): boolean {
+  return now < LEXIGOTCHI_LIVE_NEWS_ENDS_MS;
 }
